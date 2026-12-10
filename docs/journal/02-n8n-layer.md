@@ -33,7 +33,7 @@ Webhook (POST, responseMode=lastNode, no auth)
 
 | # | Gap | Severity | Consequence | Fix item |
 | --- | --- | --- | --- | --- |
-| G-01 | **No `regenerate_meals` branch** in the Switch | 🔴 bug | Regenerate in the UI never completes; after 10 s the app "recovers" and the meals stay unchanged | N-05 |
+| G-01 | **No `regenerate_meals` branch** in the Switch | 🔴 bug | Regenerate in the UI never completes; after 10 s the app "recovers" and the meals stay unchanged. _Re-checked 2026-12-10 (owner remembered it working): the Switch has exactly 2 rules (`generate_menu`, `generate_shopping`) and no fallback output, re-pulled from the live instance with no drift. The instance keeps no execution history, so older behavior can't be confirmed. It may have worked with the mock or an earlier version._ | N-05 |
 | G-02 | Job status nodes filter **`menu_id`**, not `id = job_id` ("Generation running", "Generation done") | 🔴 bug | Every job of that menu (old `done`/`error` ones too) is flipped to running/done. Audit trail corrupted | N-04 |
 | G-03 | "Generation running" returns *all* job rows of the menu → the Gemini node runs **once per row**, and its prompt reads `$json.request` of an arbitrary (possibly **old**) job | 🔴 bug | N LLM calls per click (cost), and names may target stale `empty` slots | N-04, N-05 |
 | G-04 | Webhook **unauthenticated** (no `x-webhook-secret` check), **no payload validation**, `responseMode=lastNode` | 🟠 contract | Anyone on the network can trigger writes. Postman contract fails (400/401 bodies, < 2 s) | N-03 |
