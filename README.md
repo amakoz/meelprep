@@ -52,6 +52,7 @@ The local mock (`src/app/api/mock-n8n` and in-process `after()` when the URL con
 | UI                | Next.js 16 (App Router), React 19, Tailwind CSS 4                                    |
 | Data              | Supabase (Postgres, RLS, Realtime, `pgvector`)                                       |
 | Orchestration     | n8n webhook, or local mock with the same writes                                      |
+| API quality       | OpenAPI 3.0, Postman examples/mocks/monitor, Newman contract tests                    |
 | Auth (this slice) | Seeded demo user; RLS helper `current_app_user_id()` falls back until Auth UI exists |
 
 ### Repository map
@@ -66,12 +67,17 @@ src/data/dal.ts                Job orchestration (server-only)
 src/data/repo.ts               Supabase repository; in-memory fallback
 src/lib/n8n/                   Contracts, client, mock handlers, catalog
 src/lib/supabase/              Typed SSR / browser / admin clients
-supabase/migrations/          Schema, RLS, Realtime publication
+supabase/                     Supabase CLI project (config.jsonc, migrations/, seed.sql)
+n8n/stack/                    n8n Docker stack (compose; secrets in a gitignored .env)
+n8n/workflows/                n8n workflow JSON (source of truth, synced with `pnpm n8n`)
+docs/journal/                 Agent journal: state, backlogs, decisions
+postman/                     OpenAPI, collections, environments, iteration data
+.github/workflows/postman.yml Newman contract tests + JUnit artifact
 ```
 
 ### Data model (short)
 
-Full DDL: [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Follow-ups: [`0002_recipes_write.sql`](supabase/migrations/0002_recipes_write.sql) (favorites), [`0003_shopping_used_for.sql`](supabase/migrations/0003_shopping_used_for.sql) (meal labels on shopping items).
+Full DDL: [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Follow-ups: [`0002_recipes_write.sql`](supabase/migrations/0002_recipes_write.sql) (favorites), [`0003_shopping_used_for.sql`](supabase/migrations/0003_shopping_used_for.sql) (meal labels on shopping items), [`0004_per_portion_quantities.sql`](supabase/migrations/0004_per_portion_quantities.sql) (recipe quantities are per portion).
 
 | Table                                            | Role                                                                |
 | ------------------------------------------------ | ------------------------------------------------------------------- |
@@ -134,11 +140,9 @@ Fill `.env.local` (see [`.env.example`](.env.example)):
 | `N8N_WEBHOOK_SECRET`                   | Optional; mock checks the header when set          |
 | `DEMO_USER_ID`                         | Must match the seeded profile                      |
 
-In the Supabase SQL editor, run migrations in order:
+Database: either run a local Supabase (`pnpm db:start`, which applies every migration in `supabase/migrations/`, then copy the URL and keys from `pnpm db:status`), or apply the migrations to a cloud project with `pnpm exec supabase link --project-ref <ref>` + `pnpm exec supabase db push`. Details: [`docs/ai/supabase.md`](docs/ai/supabase.md).
 
-1. `supabase/migrations/0001_init.sql`
-2. `supabase/migrations/0002_recipes_write.sql`
-3. `supabase/migrations/0003_shopping_used_for.sql`
+Orchestration: the n8n stack is versioned in [`n8n/`](n8n/README.md). `pnpm n8n:up` starts it on :5678.
 
 ```bash
 pnpm dev
@@ -146,15 +150,38 @@ pnpm dev
 
 Open `/`. Without Supabase env, the repository falls back to an in-memory store so the UI still runs.
 
-Point `N8N_WEBHOOK_URL` at a live n8n production webhook when the workflow implements the same three actions. Keep “Respond When: last node finishes” (or equivalent) so the UI does not time out before database writes.
+Point `N8N_WEBHOOK_URL` at a live n8n production webhook when the workflow implements the same three actions. The webhook should validate the request, answer `200 {"ok":true}` immediately, and then write to the database asynchronously. The contract tests expect a response in under 2 s.
+
+### Postman and API tests
+
+The [`postman/`](postman/README.md) directory contains importable collections,
+environments, iteration data, and the canonical OpenAPI contract. The suite
+covers all three webhook actions, malformed/unauthorized requests, read-only
+Supabase PostgREST smoke tests, saved examples, a mock server, and a safe
+non-mutating monitor.
+
+```bash
+pnpm postman:test       # local webhook contract
+pnpm postman:test:data  # data-driven positive + negative cases
+pnpm postman:test:mock  # hosted example-only mock
+```
+
+The GitHub Actions workflow builds the app, starts it without Supabase, runs
+Newman, and uploads a JUnit report. Secret values are not committed; optional
+Supabase tests require local Postman values and use only the publishable/anon
+key.
 
 ---
 
 ## Status
 
-**In this repo today:** HITL board, typed n8n contracts, Supabase schema/RLS, local mock, Realtime, history select, new-menu drafts with redirect, skip-to-shop when the board is full, shopping list with meal labels on shared ingredients.
+**In this repo today:** HITL board, typed and runtime-validated n8n contracts, Supabase schema/RLS, local mock, Realtime, history select, new-menu drafts with redirect, skip-to-shop when the board is full, shopping list with meal labels on shared ingredients, and a Postman/OpenAPI/Newman API-quality suite.
 
-**Designed, not in this repo:** n8n workflow JSON export, OpenAI calls, embedding cache-hit in n8n, login UI, weekly calendar, recipe instructions, calories.
+**Also in this repo:** the n8n workflow as JSON plus its Docker stack (LLM calls run in n8n, currently Google Gemini), and a Supabase CLI project for local development.
+
+**In progress:** bringing the live n8n workflow up to the contract (regenerate branch, job tracking, webhook auth). See [`docs/journal/02-n8n-layer.md`](docs/journal/02-n8n-layer.md).
+
+**Designed, not built yet:** embedding cache-hit in n8n, login UI, weekly calendar, recipe instructions, calories.
 
 **Agent & AI docs:** [`AGENTS.md`](AGENTS.md) · [`docs/ai/`](docs/ai/README.md) · living plan [`docs/plan.md`](docs/plan.md)
 

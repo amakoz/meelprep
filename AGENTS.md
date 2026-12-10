@@ -4,6 +4,17 @@ Daily meal planner (HITL): fill slots → generate names → review → shopping
 
 Read this file first. Deep dives live in [`docs/ai/`](docs/ai/README.md). Human-facing overview: [`README.md`](README.md). Living product plan: [`docs/plan.md`](docs/plan.md).
 
+**Agent journal:** [`docs/journal/`](docs/journal/README.md) holds the current state, baselines, codebase map, n8n spec, refactor/feature backlogs, **decisions** and open questions. Follow its read order before starting a task and add a log entry when you finish.
+
+## Git workflow (owner rule: `main` is owner-only)
+
+1. `git switch develop && git pull`, then `git switch -c <type>/<ID>-<slug>` (e.g. `refactor/R-01-planner-lint`, `n8n/N-03-front-door`, `feat/F-05-job-errors`). **One backlog item per branch.**
+2. Small conventional commits (`feat(scope): …`, `fix`, `refactor`, `chore`, `docs`).
+3. `gh pr create --base develop` and fill in the PR template (backlog id, verification, docs, journal log).
+4. You may merge your own PR into `develop` once CI (`newman`) is green. **Never** push to `main`, open or merge PRs into `main`, use `gh pr merge --admin`, or change branch protection. `develop → main` is the owner's job.
+
+Details and reasons: [`docs/journal/decisions.md`](docs/journal/decisions.md) (D-01…D-07).
+
 ---
 
 ## Quick start
@@ -16,7 +27,8 @@ pnpm dev
 
 - Package manager: **pnpm** only (not npm).
 - Default dev URL is often **3001** if 3000 is taken.
-- Run migrations in order in the Supabase SQL editor: `0001_init.sql` → `0002_recipes_write.sql` → `0003_shopping_used_for.sql`.
+- Database: **cloud Supabase is production** (owner applies migrations). Agents develop against the local stack: `pnpm db:start` (ports 554xx) applies `supabase/migrations/*` in order; `pnpm db:reset` re-applies; `pnpm db:types` regenerates `database.types.ts`. Point `.env.local` at the local API URL/keys from `pnpm db:status` when testing schema changes.
+- n8n: `pnpm n8n:up` (stack in `n8n/stack/`), then `pnpm n8n status`. See [`n8n/README.md`](n8n/README.md).
 - Without Supabase env, `src/data/repo.ts` falls back to an in-memory store (UI still works).
 
 | Env | Role |
@@ -25,7 +37,9 @@ pnpm dev
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser/SSR key (`ANON_KEY` fallback OK) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only writes past RLS (optional but helps mock/n8n) |
 | `N8N_WEBHOOK_URL` | Mock (`…/api/mock-n8n`) or live n8n webhook |
+| `N8N_WEBHOOK_SECRET` | Shared secret sent as `x-webhook-secret` |
 | `DEMO_USER_ID` | Must match seeded profile in `0001_init.sql` |
+| `N8N_API_URL` / `N8N_API_KEY` | Agent tooling only (`pnpm n8n`, n8n-mcp) |
 
 ---
 
@@ -63,7 +77,10 @@ flowchart LR
 | `src/data/repo.ts` | All Supabase reads/writes; in-memory fallback |
 | `src/lib/n8n/` | `contracts`, `client`, `handlers`, `catalog` |
 | `src/lib/supabase/` | Typed clients, `database.types.ts`, env helpers |
-| `supabase/migrations/` | Schema + RLS (run manually in dashboard today) |
+| `supabase/` | Supabase CLI project: `config.jsonc` (local ports 554xx), `migrations/` (schema, RLS, data fixes), `seed.sql` (local-only fixtures) |
+| `n8n/` | `stack/` (docker compose), `workflows/` (MeelPrep workflow JSON = source of truth), `credentials.manifest.json`, `scripts/` |
+| `postman/` | OpenAPI webhook contract + Newman suites |
+| `docs/journal/` | Agent journal: state, backlogs, decisions, logs |
 
 Key UX (current):
 
@@ -97,6 +114,9 @@ Key UX (current):
 
 Details: [`docs/ai/n8n.md`](docs/ai/n8n.md).
 
+**Workflows are code:** n8n workflow JSON lives in [`n8n/workflows/`](n8n/README.md) and is synced with `pnpm n8n pull|push|status|executions`. Always `pull` before editing, never hardcode keys in nodes (`pnpm n8n check`), and keep mock parity with the write matrix in [`docs/journal/02-n8n-layer.md`](docs/journal/02-n8n-layer.md). The Docker stack is `n8n/stack/` (`pnpm n8n:up|down|logs`). Never read or commit its `.env`. Only workflows named `MeelPrep …` (or tagged `meelprep`) are versioned. Agents also have **n8n-mcp** (node schemas + validation) and a **read-only Supabase MCP** for the cloud project, if they're registered on the machine (see `n8n/README.md`).
+- **Recipe quantities are per portion** (D-02). Multiply by `menus.portions` only when aggregating shopping lists.
+
 ---
 
 ## Supabase
@@ -113,8 +133,12 @@ Details: [`docs/ai/supabase.md`](docs/ai/supabase.md).
 ## Verify after changes
 
 ```bash
-pnpm lint
+pnpm lint        # baseline 2026-12-10: 2 known errors in PlannerApp.tsx (R-01)
+pnpm typecheck
 pnpm build
+pnpm db:reset && pnpm db:types   # if you touched supabase/migrations (types must not drift)
+pnpm postman:test # with the app running locally
+pnpm n8n check    # if you touched n8n/workflows
 ```
 
 Manual smoke (with Supabase + dev server):
@@ -130,7 +154,11 @@ Manual smoke (with Supabase + dev server):
 ## Do not
 
 - Replace `src/app/page.tsx` with unrelated templates.
-- Commit `.env.local`, service role keys, or `.cursor/settings.json`.
+- Commit `.env.local`, `n8n/stack/.env`, service role keys, or agent/editor tool config (`.claude/`, `.mcp.json`, `.cursor/settings.json`).
+- Read or print `.env*` files. Refer to variables by name.
+- Apply migrations to the cloud project (`supabase db push`), or write to cloud tables outside the app/n8n flows. Use the local stack.
+- Delete Docker volumes (`down -v`, `docker volume rm`). `n8n_n8n-data` holds the n8n encryption key.
+- Edit a migration that's already merged. Add a new one (`pnpm db:migration <name>`).
 - Use `npm install` / `npm` scripts.
 - Put business logic or LLM calls in client components.
 - Overwrite filled `menu_meals` on generate.

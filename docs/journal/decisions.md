@@ -1,0 +1,65 @@
+# Decisions (ADR log)
+
+Settled choices with their reasons. Don't re-open one without a new fact. To change one, add a new entry that supersedes it (`Supersedes D-xx`) and mark the old one.
+
+---
+
+## D-01 Git workflow: feature → develop → main (2026-12-10, owner)
+
+- One branch per backlog item, off `develop`: `feat/F-01-llm-names`, `refactor/R-02-split-repo`, `n8n/N-03-front-door`, `chore/…`, `fix/…`.
+- PR into `develop`. Agents may merge their own PR into `develop` once CI (`newman`) is green and the PR checklist is done.
+- **`main` is managed only by the owner.** Releases go through a `develop → main` PR that only the owner merges (admin bypass).
+- Enforcement: GitHub protection on `main` (PR + 1 approving review + `newman`, no force push/delete) and `develop` (PR + `newman`, no force push/delete). Agents use the owner's GitHub account, so GitHub can't tell them apart: local Claude Code deny rules (`.claude/settings.local.json`, not versioned) block pushing to `main`, `gh pr merge --admin`, editing branch protection, and cloud DB pushes.
+- Commits: conventional (`feat(scope): …`, `fix`, `refactor`, `chore`, `docs`), small and logical.
+
+## D-02 `recipe_ingredients.quantity` = amount for ONE portion (2026-12-10, delegated to agent)
+
+- Matches all existing code (the mock and the spec multiply by `menus.portions`; the Gemini prompt already scales totals to N people), and makes cached recipes reusable at any portion count.
+- Alternative rejected: a `recipes.servings` column plus scaling. More schema and more LLM-prompt complexity for no current benefit.
+- Applied: `src/lib/n8n/catalog.ts` rescaled (28 values), migration `0004_per_portion_quantities.sql` (column comment + data fix, only rows still holding the old value).
+- Rule for n8n/LLM: ask for **per-portion** quantities when writing `recipe_ingredients`. Multiply only when aggregating the shopping list.
+
+## D-03 Repository layout: one repo, app at the root, infra as sibling folders (2026-12-10)
+
+```
+meelprep/
+├── src/                     Next.js app (thin UI + server actions + mock processor)
+├── supabase/                Supabase CLI project: config.jsonc, migrations/, seed.sql
+├── n8n/
+│   ├── stack/               docker compose for the n8n stack (.env gitignored, env.example template)
+│   ├── workflows/           MeelPrep workflow JSON (source of truth)
+│   ├── credentials.manifest.json   credential names/types the workflows expect (no secrets)
+│   └── scripts/             n8n.mjs (API sync), export-from-docker.sh, mcp.mjs (agent MCP launcher)
+├── postman/                 OpenAPI contract + collections (contract tests)
+├── docs/                    plan.md, ai/ (how it works), journal/ (state, backlog, decisions)
+└── .github/                 CI + PR template
+```
+
+- Why not `apps/web` + `packages/*` (monorepo tooling): one deployable app, so a workspace manager adds config and CI churn with no reuse to gain. Revisit if a second app appears (e.g. an admin UI or a separate worker). Folders are already split by layer, so moving the app later is mechanical.
+- Each layer is versioned next to the code that depends on it: schema (`supabase/`), orchestration (`n8n/`), contract (`postman/` + `src/lib/n8n/contracts.ts`).
+
+## D-04 Database: cloud Supabase is production; agents develop against a local stack (2026-12-10)
+
+- Cloud project **MeelPrep**, ref `afjhnfulkjbfjltsptul`. It holds the real data and is what the app and n8n use today.
+- Agents: `pnpm db:start` runs a local Supabase (ports **554xx**, so it doesn't clash with the `dbam` stack on 543xx). Write migrations with `pnpm db:migration <name>`, verify with `pnpm db:reset`, regenerate types with `pnpm db:types`.
+- **Only the owner** applies migrations to the cloud (`pnpm exec supabase db push`, after `supabase link`) once a PR is merged. Agents are denied `db push` / `migration repair`.
+- Agents can inspect the cloud via the **Supabase MCP in read-only mode**, scoped to this project (local MCP registration).
+- New migrations get timestamp names from the CLI (`supabase migration new`), which avoids number clashes between parallel agent branches. `0001`–`0004` keep their names (they sort before timestamps).
+- n8n can target the local DB through a second Supabase credential (`http://host.docker.internal:55421`) for destructive tests.
+
+## D-05 What is versioned (2026-12-10, owner)
+
+- **Versioned:** app code, migrations, Supabase config, n8n compose + MeelPrep workflows + credential manifest, Postman/OpenAPI, docs/journal, shared agent instructions (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`).
+- **Not versioned:** secrets (`.env*` except `.env.example`, `n8n/stack/.env`), per-machine agent/editor tool config (`.claude/`, `.mcp.json`, `.cursor/settings.json`), local runtime state (`supabase/.temp`), non-MeelPrep n8n workflows (experiments stay in the instance).
+- MCP servers are registered per machine (`claude mcp add --scope local …`). Commands are in `n8n/README.md` and `docs/ai/supabase.md`.
+
+## D-06 Agent tooling for n8n: public API + n8n-mcp, telemetry off (2026-12-10, owner approved n8n-mcp)
+
+- `pnpm n8n …` (repo script, public API) is the canonical sync path: pull → edit → push → test → pull → commit.
+- `n8n-mcp` 2.106.0 (pinned in `n8n/scripts/mcp.mjs`) gives agents node schemas, validation, templates and execution inspection. Its usage telemetry (which uploads workflow structures and prompt "intent" text) is **disabled** (`N8N_MCP_TELEMETRY_DISABLED=true`).
+- Workflow files in git stay the source of truth. Anything changed through MCP or the UI must be `pnpm n8n pull`-ed and committed.
+
+## D-07 Agents may add dependencies and manage Docker (2026-12-10, owner)
+
+- New dependencies are allowed when justified in the PR description (why, alternatives). Prefer small, maintained packages. Use `pnpm add`.
+- Agents may start/stop the n8n stack (`pnpm n8n:up/down`) and the local Supabase stack (`pnpm db:start/stop`). They must never delete Docker volumes (`docker compose down -v`, `docker volume rm`): `n8n_n8n-data` holds the encryption key and credentials.

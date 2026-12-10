@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/reports
 
 # next.js
 /.next/
@@ -40,3 +41,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# agent / editor tool configuration (per machine, never versioned; shared rules live in AGENTS.md)
+.cursor/settings.json
+.claude/
+.mcp.json
+
+# local runtime state
+/supabase/.temp

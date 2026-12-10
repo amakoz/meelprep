@@ -1,0 +1,56 @@
+name: Postman contract tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build application
+        run: pnpm build
+
+      - name: Start application
+        run: pnpm start > /tmp/meelprep.log 2>&1 &
+
+      - name: Wait for application
+        run: curl --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/
+
+      - name: Run Postman contract suite
+        run: |
+          mkdir -p reports
+          pnpm postman:test:ci
+
+      - name: Upload JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-junit
+          path: reports/postman.xml
+          if-no-files-found: warn

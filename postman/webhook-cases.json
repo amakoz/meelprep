@@ -1,0 +1,38 @@
+[
+  {
+    "case": "valid generate_menu",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 200,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000011\",\"menu_id\":\"20000000-0000-4000-8000-000000000011\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"filled\":[],\"empty\":[{\"slot\":\"breakfast\",\"position\":0}]}"
+  },
+  {
+    "case": "valid regenerate_meals",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 200,
+    "payload": "{\"action\":\"regenerate_meals\",\"job_id\":\"10000000-0000-4000-8000-000000000012\",\"menu_id\":\"20000000-0000-4000-8000-000000000012\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"note\":\"lighter\",\"diet_tags\":[],\"keep_names\":[],\"replace\":[{\"menu_meal_id\":\"30000000-0000-4000-8000-000000000012\",\"slot\":\"dinner\",\"position\":0,\"current_name\":null}]}"
+  },
+  {
+    "case": "valid generate_shopping",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 200,
+    "payload": "{\"action\":\"generate_shopping\",\"job_id\":\"10000000-0000-4000-8000-000000000013\",\"menu_id\":\"20000000-0000-4000-8000-000000000013\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":4,\"meals\":[{\"menu_meal_id\":\"30000000-0000-4000-8000-000000000013\",\"recipe_id\":null,\"display_name\":\"Greek salad\",\"slot\":\"supper\"}]}"
+  },
+  {
+    "case": "wrong secret",
+    "caseSecret": "wrong-secret",
+    "expectedStatus": 401,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000014\",\"menu_id\":\"20000000-0000-4000-8000-000000000014\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":4,\"diet_tags\":[],\"filled\":[],\"empty\":[{\"slot\":\"breakfast\",\"position\":0}]}"
+  },
+  {
+    "case": "invalid slot enum",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 400,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000015\",\"menu_id\":\"20000000-0000-4000-8000-000000000015\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":4,\"diet_tags\":[],\"filled\":[],\"empty\":[{\"slot\":\"lunch\",\"position\":0}]}"
+  },
+  {
+    "case": "non-positive portions",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 400,
+    "payload": "{\"action\":\"generate_shopping\",\"job_id\":\"10000000-0000-4000-8000-000000000016\",\"menu_id\":\"20000000-0000-4000-8000-000000000016\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":0,\"meals\":[{\"menu_meal_id\":\"30000000-0000-4000-8000-000000000016\",\"recipe_id\":null,\"display_name\":\"Soup\",\"slot\":\"dinner\"}]}"
+  }
+]

@@ -1,0 +1,371 @@
+openapi: 3.0.3
+info:
+  title: MeelPrep Automation Webhook API
+  version: 1.0.0
+  description: |
+    Contract shared by the MeelPrep Next.js mock processor and the live n8n
+    workflow. The application sends exactly one asynchronous command per
+    request. Supabase remains the source of truth for job progress and results.
+
+    This spec intentionally excludes Next.js Server Actions: they are an
+    internal React transport, not a public REST API.
+  contact:
+    name: Amadeusz Kozłowski
+servers:
+  - url: http://localhost:3000
+    description: Local Next.js application
+  - url: "{webhookUrl}"
+    description: Live n8n deployment
+    variables:
+      webhookUrl:
+        default: https://example.invalid
+security:
+  - webhookSecret: []
+tags:
+  - name: Automation
+    description: Asynchronous menu and shopping-list commands.
+paths:
+  /api/mock-n8n:
+    post:
+      tags:
+        - Automation
+      summary: Dispatch an automation job
+      description: |
+        Validates and accepts one of the three MeelPrep automation commands.
+        A successful response means the command was accepted, not that all
+        Supabase writes have completed.
+      operationId: dispatchAutomationJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/N8nPayload"
+            examples:
+              generateMenu:
+                $ref: "#/components/examples/GenerateMenu"
+              regenerateMeals:
+                $ref: "#/components/examples/RegenerateMeals"
+              generateShopping:
+                $ref: "#/components/examples/GenerateShopping"
+      responses:
+        "200":
+          description: Command accepted for asynchronous processing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedResponse"
+              example:
+                ok: true
+        "400":
+          description: Malformed JSON or a body that does not match its action.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: Invalid payload
+        "401":
+          description: Missing or incorrect webhook secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: Unauthorized
+components:
+  securitySchemes:
+    webhookSecret:
+      type: apiKey
+      in: header
+      name: x-webhook-secret
+      description: |
+        Server-side shared secret. Never use a Supabase service-role key here
+        and never expose this value in a public or checked-in environment.
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    MealSlot:
+      type: string
+      enum:
+        - breakfast
+        - dinner
+        - supper
+    BasePayload:
+      type: object
+      required:
+        - action
+        - job_id
+        - menu_id
+        - user_id
+      properties:
+        action:
+          type: string
+        job_id:
+          $ref: "#/components/schemas/UUID"
+        menu_id:
+          $ref: "#/components/schemas/UUID"
+        user_id:
+          $ref: "#/components/schemas/UUID"
+    FilledSlot:
+      type: object
+      additionalProperties: false
+      required:
+        - slot
+        - position
+        - name
+        - recipe_id
+      properties:
+        slot:
+          $ref: "#/components/schemas/MealSlot"
+        position:
+          type: integer
+          minimum: 0
+        name:
+          type: string
+        recipe_id:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UUID"
+    EmptySlot:
+      type: object
+      additionalProperties: false
+      required:
+        - slot
+        - position
+      properties:
+        slot:
+          $ref: "#/components/schemas/MealSlot"
+        position:
+          type: integer
+          minimum: 0
+    Replacement:
+      type: object
+      additionalProperties: false
+      required:
+        - menu_meal_id
+        - slot
+        - position
+        - current_name
+      properties:
+        menu_meal_id:
+          $ref: "#/components/schemas/UUID"
+        slot:
+          $ref: "#/components/schemas/MealSlot"
+        position:
+          type: integer
+          minimum: 0
+        current_name:
+          type: string
+          nullable: true
+    ShoppingMeal:
+      type: object
+      additionalProperties: false
+      required:
+        - menu_meal_id
+        - recipe_id
+        - display_name
+        - slot
+      properties:
+        menu_meal_id:
+          $ref: "#/components/schemas/UUID"
+        recipe_id:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UUID"
+        display_name:
+          type: string
+          minLength: 1
+        slot:
+          $ref: "#/components/schemas/MealSlot"
+    GenerateMenuPayload:
+      allOf:
+        - $ref: "#/components/schemas/BasePayload"
+        - type: object
+          additionalProperties: false
+          required:
+            - action
+            - job_id
+            - menu_id
+            - user_id
+            - portions
+            - diet_tags
+            - filled
+            - empty
+          properties:
+            action:
+              type: string
+              enum:
+                - generate_menu
+            job_id:
+              $ref: "#/components/schemas/UUID"
+            menu_id:
+              $ref: "#/components/schemas/UUID"
+            user_id:
+              $ref: "#/components/schemas/UUID"
+            portions:
+              type: integer
+              minimum: 1
+            diet_tags:
+              type: array
+              uniqueItems: true
+              items:
+                type: string
+            filled:
+              type: array
+              items:
+                $ref: "#/components/schemas/FilledSlot"
+            empty:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/EmptySlot"
+    RegenerateMealsPayload:
+      allOf:
+        - $ref: "#/components/schemas/BasePayload"
+        - type: object
+          additionalProperties: false
+          required:
+            - action
+            - job_id
+            - menu_id
+            - user_id
+            - note
+            - diet_tags
+            - keep_names
+            - replace
+          properties:
+            action:
+              type: string
+              enum:
+                - regenerate_meals
+            job_id:
+              $ref: "#/components/schemas/UUID"
+            menu_id:
+              $ref: "#/components/schemas/UUID"
+            user_id:
+              $ref: "#/components/schemas/UUID"
+            note:
+              type: string
+            diet_tags:
+              type: array
+              uniqueItems: true
+              items:
+                type: string
+            keep_names:
+              type: array
+              uniqueItems: true
+              items:
+                type: string
+            replace:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/Replacement"
+    GenerateShoppingPayload:
+      allOf:
+        - $ref: "#/components/schemas/BasePayload"
+        - type: object
+          additionalProperties: false
+          required:
+            - action
+            - job_id
+            - menu_id
+            - user_id
+            - portions
+            - meals
+          properties:
+            action:
+              type: string
+              enum:
+                - generate_shopping
+            job_id:
+              $ref: "#/components/schemas/UUID"
+            menu_id:
+              $ref: "#/components/schemas/UUID"
+            user_id:
+              $ref: "#/components/schemas/UUID"
+            portions:
+              type: integer
+              minimum: 1
+            meals:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/ShoppingMeal"
+    N8nPayload:
+      oneOf:
+        - $ref: "#/components/schemas/GenerateMenuPayload"
+        - $ref: "#/components/schemas/RegenerateMealsPayload"
+        - $ref: "#/components/schemas/GenerateShoppingPayload"
+      discriminator:
+        propertyName: action
+        mapping:
+          generate_menu: "#/components/schemas/GenerateMenuPayload"
+          regenerate_meals: "#/components/schemas/RegenerateMealsPayload"
+          generate_shopping: "#/components/schemas/GenerateShoppingPayload"
+    AcceptedResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+          enum:
+            - true
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+  examples:
+    GenerateMenu:
+      value:
+        action: generate_menu
+        job_id: 10000000-0000-4000-8000-000000000001
+        menu_id: 20000000-0000-4000-8000-000000000001
+        user_id: 00000000-0000-4000-8000-000000000001
+        portions: 4
+        diet_tags:
+          - vegetarian
+        filled:
+          - slot: breakfast
+            position: 0
+            name: Overnight oats
+            recipe_id: null
+        empty:
+          - slot: dinner
+            position: 0
+    RegenerateMeals:
+      value:
+        action: regenerate_meals
+        job_id: 10000000-0000-4000-8000-000000000002
+        menu_id: 20000000-0000-4000-8000-000000000001
+        user_id: 00000000-0000-4000-8000-000000000001
+        note: no broccoli, more protein
+        diet_tags:
+          - vegetarian
+        keep_names:
+          - Overnight oats
+        replace:
+          - menu_meal_id: 30000000-0000-4000-8000-000000000001
+            slot: dinner
+            position: 0
+            current_name: Broccoli pasta
+    GenerateShopping:
+      value:
+        action: generate_shopping
+        job_id: 10000000-0000-4000-8000-000000000003
+        menu_id: 20000000-0000-4000-8000-000000000001
+        user_id: 00000000-0000-4000-8000-000000000001
+        portions: 4
+        meals:
+          - menu_meal_id: 30000000-0000-4000-8000-000000000002
+            recipe_id: null
+            display_name: Greek salad
+            slot: supper
