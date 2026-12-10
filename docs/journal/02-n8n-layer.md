@@ -8,7 +8,7 @@ How-to (tooling, setup, agent loop): [`n8n/README.md`](../../n8n/README.md). Thi
 - Stack: `n8n/stack/compose.yml` (n8n 2.36.7, project name pinned to `n8n` so volume `n8n_n8n-data` is reused). `pnpm n8n:up|down|logs`.
 - Agent access: public API (`pnpm n8n …`, key in `.env.local`) ✅ verified with `status`. `n8n-mcp` 2.106.0 via `n8n/scripts/mcp.mjs` (telemetry disabled) ✅ 29 tools.
 - Credentials in use (see `n8n/credentials.manifest.json`): `Supabase account` (supabaseApi), `Google Gemini(PaLM) Api account` (googlePalmApi).
-- LLM today: **Google Gemini** (`gemini-3-flash-preview` for names, `gemini-3.1-flash-lite` for products). Output language: **Polish** (prompts say "Return should be PL language"). Provider decision pending: Q-03.
+- LLM today: **Google Gemini** (`gemini-3-flash-preview` for names, `gemini-3.1-flash-lite` for products). Output language: **Polish** (prompts say "Return should be PL language"). Settled by D-08 (keep Gemini + Polish).
 
 ## Current workflow (as exported) — "MeelPrep - Generate menu"
 
@@ -44,7 +44,7 @@ Webhook (POST, responseMode=lastNode, no auth)
 | G-09 | "Update empty meals" doesn't guard `source='empty'` and doesn't clear `regenerate_note` | 🟡 | A slot filled by the user mid-run could be overwritten (rule 4 in AGENTS.md) | N-05 |
 | G-10 | No error path: no Error Trigger / `settings.errorWorkflow`; LLM output parsed with bare `JSON.parse(parts[0].text)` | 🟠 | Malformed LLM JSON → job stuck `running` until the UI's 10 s recovery; job never marked `error` | N-04 |
 | G-11 | Status/done nodes run once **per item** (Menu reviewing, Shopping list ready, Generation done1) | ⚪ waste | Redundant DB writes. Use "Execute Once" | N-04 |
-| G-12 | Names/ingredients generated in **Polish**; the mock catalog is English | ⚪ product | Fine if intended. Ingredient dedupe and `used_for` must use the same language as `display_name` | Q-03 note |
+| G-12 | Names/ingredients generated in **Polish**; the mock catalog is English | ⚪ product | Intended (D-08). Ingredient dedupe and `used_for` must use the same language as `display_name` | D-08 |
 | G-13 | `menus.status='shopping'` not set by n8n (the app sets it before the webhook) | ⚪ ok | Matches current app behavior (see R-14) | — |
 
 Verdict: **rebuild rather than patch.** Front door + job lifecycle + three action sub-flows, with the spec below as the acceptance criteria. Keep the existing webhook path so `N8N_WEBHOOK_URL` doesn't change, and keep the credentials (`Supabase account`, Gemini, or the Q-03 choice).
