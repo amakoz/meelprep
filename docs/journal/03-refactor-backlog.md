@@ -18,7 +18,7 @@ R-17 → R-03 → R-01 → R-13 → R-07 → R-05 → R-04 → R-02 → R-06 →
   Change: add `pnpm lint` and `pnpm typecheck` steps (or a separate `checks` job) before build.
   Done when: CI fails on lint/type errors. Requires R-01 first or CI goes red.
 
-- [ ] **R-01 Fix `PlannerApp.tsx` lint errors (64–71).** `menuIdRef.current = …` during render, `setData(initial)` inside an effect to re-sync on menu change, missing dep.
+- [x] **R-01 Fix `PlannerApp.tsx` lint errors (64–71).** _Done 2026-12-10 ([log](log/2026-12-10-R-01-planner-lint.md)): `key={initial.menu.id}` in `page.tsx`, sync effect removed, ref updated in an effect. Lint clean, smoke 4–5 passed in a browser._ `menuIdRef.current = …` during render, `setData(initial)` inside an effect to re-sync on menu change, missing dep.
   Change: in `page.tsx` render `<PlannerApp key={initial.menu.id} initial={initial} />` so a menu switch remounts. Delete the sync effect. Update the ref inside handlers or an effect, not during render. Check `openMenu` (client `router.replace`) still works: the `key` changes only after the RSC re-renders.
   Done when: `pnpm lint` is clean, and the AGENTS.md smoke steps 4–5 (New menu, history switch) still pass.
 
@@ -53,6 +53,10 @@ R-17 → R-03 → R-01 → R-13 → R-07 → R-05 → R-04 → R-02 → R-06 →
 - [ ] **R-08 Real data-access boundaries (prerequisite for Auth / F-04).** `sb()` → `createWriteSupabase()` = service role whenever the key is set, so RLS is bypassed for **all** server reads/writes. `createServerSupabase` is unused. `getMenuSnapshot`, meal/shopping updates take ids without ownership checks.
   Change: user-scoped client (RLS) for reads and user edits. Admin client only for processor writes. Ownership verified by RLS. Remove the `DEMO_USER_ID` hardwiring in `dal.ts` in favor of a `getCurrentUserId()`.
   Done when: with service role unset, the app still works for the demo user, and another user's menu id returns not found.
+
+- [ ] **R-19 Browser smoke test in the repo.** The AGENTS.md manual smoke steps are only run by hand. R-01 used an ad-hoc Playwright script (local Supabase + mock; New menu, history switch, reload, no console errors).
+  Change: add `playwright-core` (or `@playwright/test`) as a devDep and `pnpm smoke` covering steps 1–5 against `pnpm db:start` + `/api/mock-n8n`; later a CI job with `supabase start`.
+  Done when: `pnpm smoke` runs all 5 steps headless and fails on console errors.
 
 - [ ] **R-16 Slim `PlannerApp.tsx` (424 lines).** Extract `usePlannerSync` (poll + Realtime + job wait), `useSettingsQueue` (350 ms debounce), and action handlers. Do it together with R-01/R-05.
 

@@ -11,5 +11,7 @@ export default async function Home({
   const params = await searchParams;
   const menuId = typeof params.menu === "string" ? params.menu : undefined;
   const initial = await getPlannerDTO(menuId);
-  return <PlannerApp initial={initial} />;
+  // key: switching menus (New menu redirect, ?menu=, history) remounts the
+  // client planner so no local state leaks between menus.
+  return <PlannerApp key={initial.menu.id} initial={initial} />;
 }
