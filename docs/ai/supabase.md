@@ -6,10 +6,12 @@
 | --- | --- | --- |
 | What | Project **MeelPrep**, ref `afjhnfulkjbfjltsptul` | Supabase CLI stack from `supabase/config.jsonc` (ports **554xx**) |
 | Start | always on | `pnpm db:start` / `pnpm db:stop` / `pnpm db:status` |
-| Migrations | **owner only**: `pnpm exec supabase db push` after a PR is merged | `pnpm db:reset` re-applies all migrations + `seed.sql` |
+| Migrations | **owner only**: `pnpm exec supabase db push --remote` after a PR is merged | `pnpm db:reset` re-applies all migrations + `seed.sql` |
 | Agent access | read-only Supabase MCP (scoped to the project) | full (CLI, psql via `docker exec supabase_db_meelprep psql -U postgres`) |
 
-One-time cloud link (owner): `pnpm exec supabase login && pnpm exec supabase link --project-ref afjhnfulkjbfjltsptul`. Migrations 0001–0003 were applied by hand before the CLI existed, so record them once with `pnpm exec supabase migration repair --status applied 0001 0002 0003` before the first `db push`.
+One-time cloud link (owner): `pnpm exec supabase login && pnpm exec supabase link --project-ref afjhnfulkjbfjltsptul`. Migrations 0001–0003 were applied by hand before the CLI existed, so record them once with `pnpm exec supabase migration repair --remote --status applied 0001 0002 0003` before the first `db push --remote`.
+
+> **CLI 3 gotcha:** `db push`, `migration repair`, `migration list` and `gen types` target the **local** stack by default. Without `--remote` they silently change the local database, not the cloud one. Check the cloud history with `pnpm db:remote:list` (read-only).
 
 Writing a migration: `pnpm db:migration <name>` (timestamped file, avoids clashes between parallel branches) → `pnpm db:reset` → `pnpm db:types` → commit both. Never edit a merged migration.
 

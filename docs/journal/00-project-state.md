@@ -66,8 +66,10 @@ The current workflow (MeelPrep - Generate menu) has known bugs: no `regenerate_m
 2. Authenticate the Supabase MCP once: run `/mcp` in Claude Code → `supabase` → authenticate.
 3. Link the cloud project and record the hand-applied migrations, then push 0004:
    `pnpm exec supabase login && pnpm exec supabase link --project-ref afjhnfulkjbfjltsptul`
-   `pnpm exec supabase migration repair --status applied 0001 0002 0003`
-   `pnpm exec supabase db push` (applies 0004)
+   `pnpm exec supabase migration repair --remote --status applied 0001 0002 0003`
+   `pnpm exec supabase db push --remote` (applies 0004)
+   `pnpm db:remote:list` → 0001–0004 listed as applied on remote
+   _(2026-12-10: first attempt ran without `--remote` and hit the local stack; cloud still had no history and old quantities, checked via the Supabase MCP.)_
 4. Decide Q-03 (LLM provider, Polish output).
 
 ## Secrets and env (names only)

@@ -140,7 +140,7 @@ Fill `.env.local` (see [`.env.example`](.env.example)):
 | `N8N_WEBHOOK_SECRET`                   | Optional; mock checks the header when set          |
 | `DEMO_USER_ID`                         | Must match the seeded profile                      |
 
-Database: either run a local Supabase (`pnpm db:start`, which applies every migration in `supabase/migrations/`, then copy the URL and keys from `pnpm db:status`), or apply the migrations to a cloud project with `pnpm exec supabase link --project-ref <ref>` + `pnpm exec supabase db push`. Details: [`docs/ai/supabase.md`](docs/ai/supabase.md).
+Database: either run a local Supabase (`pnpm db:start`, which applies every migration in `supabase/migrations/`, then copy the URL and keys from `pnpm db:status`), or apply the migrations to a cloud project with `pnpm exec supabase link --project-ref <ref>` + `pnpm exec supabase db push --remote` (Supabase CLI 3 targets the **local** stack unless you pass `--remote`). Details: [`docs/ai/supabase.md`](docs/ai/supabase.md).
 
 Orchestration: the n8n stack is versioned in [`n8n/`](n8n/README.md). `pnpm n8n:up` starts it on :5678.
 

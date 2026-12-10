@@ -42,7 +42,7 @@ meelprep/
 
 - Cloud project **MeelPrep**, ref `afjhnfulkjbfjltsptul`. It holds the real data and is what the app and n8n use today.
 - Agents: `pnpm db:start` runs a local Supabase (ports **554xx**, so it doesn't clash with the `dbam` stack on 543xx). Write migrations with `pnpm db:migration <name>`, verify with `pnpm db:reset`, regenerate types with `pnpm db:types`.
-- **Only the owner** applies migrations to the cloud (`pnpm exec supabase db push`, after `supabase link`) once a PR is merged. Agents are denied `db push` / `migration repair`.
+- **Only the owner** applies migrations to the cloud (`pnpm exec supabase db push --remote`, after `supabase link`. CLI 3 targets the local stack without `--remote`) once a PR is merged. Agents are denied `db push` / `migration repair`.
 - Agents can inspect the cloud via the **Supabase MCP in read-only mode**, scoped to this project (local MCP registration).
 - New migrations get timestamp names from the CLI (`supabase migration new`), which avoids number clashes between parallel agent branches. `0001`–`0004` keep their names (they sort before timestamps).
 - n8n can target the local DB through a second Supabase credential (`http://host.docker.internal:55421`) for destructive tests.
