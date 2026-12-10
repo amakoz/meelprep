@@ -137,7 +137,7 @@ Fill `.env.local` (see [`.env.example`](.env.example)):
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Anon / publishable key (`ANON_KEY` still works)    |
 | `SUPABASE_SERVICE_ROLE_KEY`            | Server-only; mock/n8n inserts that RLS would block |
 | `N8N_WEBHOOK_URL`                      | Default: this app’s `/api/mock-n8n`                |
-| `N8N_WEBHOOK_SECRET`                   | Optional; mock checks the header when set          |
+| `N8N_WEBHOOK_SECRET`                   | Sent as `x-webhook-secret`. Mock default `dev-webhook-secret`. Live n8n requires it to equal `MEELPREP_WEBHOOK_SECRET` in `n8n/stack/.env` |
 | `DEMO_USER_ID`                         | Must match the seeded profile                      |
 
 Database: either run a local Supabase (`pnpm db:start`, which applies every migration in `supabase/migrations/`, then copy the URL and keys from `pnpm db:status`), or apply the migrations to a cloud project with `pnpm exec supabase link --project-ref <ref>` + `pnpm exec supabase db push --remote` (Supabase CLI 3 targets the **local** stack unless you pass `--remote`). Details: [`docs/ai/supabase.md`](docs/ai/supabase.md).

@@ -88,6 +88,14 @@ services:
     ports:
       - '5678:5678' # the only port that should be internet-facing
     env_file: .env
+    environment:
+      # MeelPrep webhook front door (D-09): the workflow compares the
+      # x-webhook-secret header with this value. It must equal the app's
+      # N8N_WEBHOOK_SECRET. Empty = every request is rejected with 401.
+      MEELPREP_WEBHOOK_SECRET: ${MEELPREP_WEBHOOK_SECRET:-}
+      # Lets workflow expressions read $env (needed for the secret above).
+      # Trade-off: workflow editors can read this container's env vars.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false'
     volumes:
       - n8n-data:/home/node/.n8n
 
@@ -98,8 +106,9 @@ services:
     environment:
       N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN}
       N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
-      # Idle runners exit and are relaunched on demand (per the task-runners docs)
-      N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: '15'
+      # MeelPrep: 0 = keep the runner warm. A cold start costs ~1.5-2 s, and the
+      # webhook front door runs a Code node before it answers (contract: < 2 s).
+      N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: '0'
     # Runs user code from Code nodes. Never publish this container's ports.
 
   searxng:

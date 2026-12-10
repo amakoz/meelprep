@@ -479,8 +479,16 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Malformed JSON is a client error', function () { pm.response.to.have.status(400); });",
-                      "pm.test('Malformed JSON does not leak a stack trace', function () { pm.expect(pm.response.json()).to.eql({ error: 'Invalid payload' }); });"
+                      "// n8n parses the body before any workflow node runs and answers unparseable JSON with its own 422",
+                      "// (known platform behavior, see docs/journal/02-n8n-layer.md N-R7). Run against n8n with --env-var webhookTarget=n8n.",
+                      "const isN8n = pm.environment.get('webhookTarget') === 'n8n' || pm.variables.get('webhookTarget') === 'n8n';",
+                      "pm.test('Malformed JSON is a client error', function () { pm.response.to.have.status(isN8n ? 422 : 400); });",
+                      "pm.test('Malformed JSON does not leak a stack trace', function () {",
+                      "  if (!isN8n) { pm.expect(pm.response.json()).to.eql({ error: 'Invalid payload' }); return; }",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body).to.not.have.property('stack');",
+                      "  pm.expect(JSON.stringify(body)).to.not.match(/\\\\n\\\\s+at /);",
+                      "});"
                     ]
                   }
                 }
