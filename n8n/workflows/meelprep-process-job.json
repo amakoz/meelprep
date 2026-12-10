@@ -45,17 +45,6 @@
         ]
       ]
     },
-    "Get empty items": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Update empty meals",
-            "type": "main"
-          }
-        ]
-      ]
-    },
     "Get ingredients": {
       "main": [
         [
@@ -94,7 +83,7 @@
         [
           {
             "index": 0,
-            "node": "Get empty items",
+            "node": "Pick unique names",
             "type": "main"
           }
         ],
@@ -113,6 +102,68 @@
           {
             "index": 0,
             "node": "Shopping guard: load job",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Pick regenerated names": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Update regenerated meals",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Pick unique names": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Update empty meals",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Regenerate guard: load job": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Regenerate guard: still running?",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Regenerate guard: still running?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Pick regenerated names",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "Job no longer running",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Regenerate meal names": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Regenerate guard: load job",
             "type": "main"
           }
         ]
@@ -171,6 +222,13 @@
         [
           {
             "index": 0,
+            "node": "Regenerate meal names",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
             "node": "No route yet",
             "type": "main"
           }
@@ -183,6 +241,17 @@
           {
             "index": 0,
             "node": "Menu reviewing",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Update regenerated meals": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Menu reviewing (regenerate)",
             "type": "main"
           }
         ]
@@ -258,13 +327,14 @@
       "id": "07e4ccce-6949-4119-94dc-47561f85d20d",
       "maxTries": 3,
       "name": "Generate meal names",
+      "notes": "N-05: 3 candidates per slot; uniqueness is enforced in 'Pick unique names'.",
       "parameters": {
         "builtInTools": {},
         "jsonOutput": true,
         "messages": {
           "values": [
             {
-              "content": "=Propose home-cook meal names for {{ JSON.stringify($json.request.empty) }}.\nHonor {{ JSON.stringify($json.request.diet_tags) }}.\nDo not reuse any name in {{ JSON.stringify($json.request.filled) }} (or close duplicates).\nDo not invent ingredients, recipes, or IDs.\nReturn exactly {{ $json.request.empty.length }} items, same order as {{ JSON.stringify($json.request.empty) }}. Return should be PL language\n\nExpected output:\n{\n  \"meals\": [\n    { \"slot\": \"dinner\", \"position\": 0, \"name\": \"Grilled chicken with rice\" },\n    { \"slot\": \"dinner\", \"position\": 1, \"name\": \"Lentil and vegetable stew\" }\n  ]\n}"
+              "content": "=You plan home-cooked meals for one day. Reply with JSON only, no prose.\nSlots to fill: {{ JSON.stringify($json.request.empty) }}\nDiet tags, all must be respected: {{ JSON.stringify($json.request.diet_tags) }}\nMeals already on the menu (do not repeat them or close variants): {{ JSON.stringify($json.request.filled.map(f => f.name)) }}\nFor every slot give 3 different candidate meal names, best first, suitable for that part of the day (breakfast, dinner = main warm meal, supper = light evening meal).\nNames only: no ingredients, recipes, quantities or ids. Names in Polish.\nOutput exactly: {\"meals\":[{\"slot\":\"dinner\",\"position\":0,\"candidates\":[\"…\",\"…\",\"…\"]}]}"
             }
           ]
         },
@@ -350,19 +420,6 @@
       ],
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1
-    },
-    {
-      "id": "1fb4f535-0d8a-410b-930d-369cbddd5b60",
-      "name": "Get empty items",
-      "parameters": {
-        "jsCode": "return JSON.parse($('Generate meal names').first().json.content.parts[0].text)['meals']"
-      },
-      "position": [
-        864,
-        192
-      ],
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2
     },
     {
       "id": "cd9f2b93-4b98-409e-8e65-4d1bc1969d98",
@@ -491,7 +548,7 @@
             {
               "condition": "eq",
               "keyName": "id",
-              "keyValue": "={{ $json.menu_id }}"
+              "keyValue": "={{ $('Job input').first().json.request.menu_id }}"
             }
           ]
         },
@@ -501,6 +558,44 @@
       "position": [
         1312,
         192
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "283875cd-e03c-4a19-a049-2619a8ab7ba3",
+      "name": "Menu reviewing (regenerate)",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "review"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "id",
+              "keyValue": "={{ $('Job input').first().json.request.menu_id }}"
+            }
+          ]
+        },
+        "operation": "update",
+        "tableId": "menus"
+      },
+      "position": [
+        1312,
+        1088
       ],
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1
@@ -519,7 +614,7 @@
     {
       "id": "f0369b40-237c-4596-a7b6-d0b22fbc8398",
       "name": "No route yet",
-      "notes": "Actions without a branch (regenerate_meals until N-05). The job is marked done; the app's reconcile restores the menu.",
+      "notes": "Unknown actions (none expected after N-05; the front door validates actions).",
       "parameters": {},
       "position": [
         -160,
@@ -527,6 +622,136 @@
       ],
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1
+    },
+    {
+      "id": "2e4f777e-ed72-471c-afdf-63f6e84e2193",
+      "name": "Pick regenerated names",
+      "notes": "Why Code: maps candidates to menu_meal_id and picks the first name not in keep_names, current names or this run.",
+      "parameters": {
+        "jsCode": "const req = $('Job input').first().json.request;\nconst src = $('Regenerate meal names').first().json;\nconst text = String(src.content?.parts?.[0]?.text ?? \"\").replace(/^\\s*```(?:json)?|```\\s*$/g, \"\");\nlet parsed;\ntry { parsed = JSON.parse(text); } catch { throw new Error(\"The model did not return valid JSON\"); }\nconst norm = (s) => String(s ?? \"\").trim().toLowerCase().replace(/\\s+/g, \" \");\nconst clean = (s) => String(s ?? \"\").trim().replace(/\\s+/g, \" \").slice(0, 120);\nconst candidatesOf = (row) => [...(Array.isArray(row?.candidates) ? row.candidates : []), row?.name].map(clean).filter(Boolean);\nconst used = new Set([...req.keep_names, ...req.replace.map((r) => r.current_name).filter(Boolean)].map(norm));\nconst rows = Array.isArray(parsed.meals) ? parsed.meals : [];\nconst out = [];\nreq.replace.forEach((target, i) => {\n  const row = rows.find((m) => m.menu_meal_id === target.menu_meal_id) ?? rows[i];\n  const name = candidatesOf(row).find((c) => !used.has(norm(c)));\n  if (!name) return;\n  used.add(norm(name));\n  out.push({ json: { menu_meal_id: target.menu_meal_id, name } });\n});\nif (req.replace.length > 0 && out.length === 0) throw new Error(\"The model returned no usable meal names\");\nreturn out;"
+      },
+      "position": [
+        864,
+        1088
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "id": "1fb4f535-0d8a-410b-930d-369cbddd5b60",
+      "name": "Pick unique names",
+      "notes": "Why Code: picks, per slot, the first candidate that is unique (case-insensitive) across the menu and this run. Leaves a slot empty if none is (mock parity).",
+      "parameters": {
+        "jsCode": "const req = $('Job input').first().json.request;\nconst src = $('Generate meal names').first().json;\nconst text = String(src.content?.parts?.[0]?.text ?? \"\").replace(/^\\s*```(?:json)?|```\\s*$/g, \"\");\nlet parsed;\ntry { parsed = JSON.parse(text); } catch { throw new Error(\"The model did not return valid JSON\"); }\nconst norm = (s) => String(s ?? \"\").trim().toLowerCase().replace(/\\s+/g, \" \");\nconst clean = (s) => String(s ?? \"\").trim().replace(/\\s+/g, \" \").slice(0, 120);\nconst candidatesOf = (row) => [...(Array.isArray(row?.candidates) ? row.candidates : []), row?.name].map(clean).filter(Boolean);\nconst used = new Set(req.filled.map((f) => norm(f.name)));\nconst rows = Array.isArray(parsed.meals) ? parsed.meals : [];\nconst out = [];\nreq.empty.forEach((slot, i) => {\n  const row = rows.find((m) => m.slot === slot.slot && Number(m.position) === slot.position) ?? rows[i];\n  const name = candidatesOf(row).find((c) => !used.has(norm(c)));\n  if (!name) return;\n  used.add(norm(name));\n  out.push({ json: { slot: slot.slot, position: slot.position, name } });\n});\nif (req.empty.length > 0 && out.length === 0) throw new Error(\"The model returned no usable meal names\");\nreturn out;"
+      },
+      "position": [
+        864,
+        192
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "54768ffb-873f-4f6c-9cfe-abba09211216",
+      "name": "Regenerate guard: load job",
+      "parameters": {
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $('Job input').first().json.id }}"
+            }
+          ]
+        },
+        "operation": "get",
+        "tableId": "generation_jobs"
+      },
+      "position": [
+        416,
+        1088
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "id": "e7563d3b-63c2-4a4b-996c-5d014f025290",
+      "name": "Regenerate guard: still running?",
+      "notes": "Late-write guard (N-04): the app may have failed this job (stale) while the LLM was working. Then write nothing.",
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "62ac36e8-8cc9-4901-ba11-6a1407abde3c",
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "operation": "equals",
+                "type": "string"
+              },
+              "rightValue": "running"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "position": [
+        640,
+        1088
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2
+    },
+    {
+      "credentials": {
+        "googlePalmApi": {
+          "id": "D5o107IRMtFX2cZP",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "executeOnce": true,
+      "id": "aae7108e-6e51-420e-a89a-5ade371f12a8",
+      "maxTries": 3,
+      "name": "Regenerate meal names",
+      "notes": "N-05: regenerate selected meals; 3 candidates each.",
+      "parameters": {
+        "builtInTools": {},
+        "jsonOutput": true,
+        "messages": {
+          "values": [
+            {
+              "content": "=You replace meals in a one-day home-cooking menu. Reply with JSON only, no prose.\nMeals to replace: {{ JSON.stringify($json.request.replace.map(r => ({ menu_meal_id: r.menu_meal_id, slot: r.slot, current_name: r.current_name }))) }}\nUser note, follow it: {{ $json.request.note ? JSON.stringify($json.request.note) : \"none\" }}\nDiet tags, all must be respected: {{ JSON.stringify($json.request.diet_tags) }}\nDo not use any of these names or close variants: {{ JSON.stringify([...$json.request.keep_names, ...$json.request.replace.map(r => r.current_name).filter(Boolean)]) }}\nFor every meal give 3 different candidate names, best first, suitable for its part of the day (breakfast, dinner = main warm meal, supper = light evening meal).\nNames only: no ingredients, recipes, quantities or ids. Names in Polish.\nOutput exactly: {\"meals\":[{\"menu_meal_id\":\"…\",\"candidates\":[\"…\",\"…\",\"…\"]}]}"
+            }
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "options": {}
+      },
+      "position": [
+        192,
+        1088
+      ],
+      "retryOnFail": true,
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "waitBetweenTries": 2000
     },
     {
       "alwaysOutputData": true,
@@ -686,6 +911,30 @@
               },
               "outputKey": "generate_shopping",
               "renameOutput": true
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "16f923a5-7544-4086-b9f8-06bf10eebbec",
+                    "leftValue": "={{ $json.request.action }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "regenerate_meals"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                }
+              },
+              "outputKey": "regenerate_meals",
+              "renameOutput": true
             }
           ]
         }
@@ -706,6 +955,7 @@
       },
       "id": "1ea6daac-fddc-4aa8-84f0-483dbe1df34b",
       "name": "Update empty meals",
+      "notes": "Only slots that are still empty (G-09). recipe_id=null: shopping (N-06) links recipes by name.",
       "parameters": {
         "fieldsUi": {
           "fieldValues": [
@@ -720,6 +970,14 @@
             {
               "fieldId": "status",
               "fieldValue": "ready"
+            },
+            {
+              "fieldId": "regenerate_note",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "recipe_id",
+              "fieldValue": "={{ null }}"
             }
           ]
         },
@@ -739,6 +997,11 @@
               "condition": "eq",
               "keyName": "position",
               "keyValue": "={{ $json.position }}"
+            },
+            {
+              "condition": "eq",
+              "keyName": "source",
+              "keyValue": "empty"
             }
           ]
         },
@@ -749,6 +1012,66 @@
       "position": [
         1088,
         192
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "id": "88083ed2-f89b-44d9-a1a8-c963dbfbea94",
+      "name": "Update regenerated meals",
+      "notes": "Only meals the app marked regenerating. recipe_id=null so the old recipe is never reused for the new name.",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "display_name",
+              "fieldValue": "={{ $json.name }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "generated"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "ready"
+            },
+            {
+              "fieldId": "regenerate_note",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "recipe_id",
+              "fieldValue": "={{ null }}"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "id",
+              "keyValue": "={{ $json.menu_meal_id }}"
+            },
+            {
+              "condition": "eq",
+              "keyName": "status",
+              "keyValue": "regenerating"
+            }
+          ]
+        },
+        "matchType": "allFilters",
+        "operation": "update",
+        "tableId": "menu_meals"
+      },
+      "position": [
+        1088,
+        1088
       ],
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1
