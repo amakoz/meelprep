@@ -25,7 +25,7 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 | Layer | What | Notes |
 | --- | --- | --- |
 | App | Next.js **16.3.4** (App Router, `proxy.ts`), React **19.2.8**, React Compiler, Tailwind 4 | Read `node_modules/next/dist/docs/` before using Next APIs |
-| Data (prod) | Supabase cloud **MeelPrep** `afjhnfulkjbfjltsptul` | Migrations 0001–0003 were applied by hand in the SQL editor. **0004 not yet applied** (owner: see "Owner to-do") |
+| Data (prod) | Supabase cloud **MeelPrep** `afjhnfulkjbfjltsptul` | Linked to the CLI. History 0001–0004 recorded (0001–0003 by `migration repair`, 0004 pushed), verified via the Supabase MCP on 2026-12-10. New migrations: owner runs `pnpm exec supabase db push --remote` after merge |
 | Data (dev) | Supabase CLI **3.6.0** (devDep), `supabase/config.jsonc`, local ports **554xx** | `pnpm db:start / db:reset / db:types` |
 | Orchestration | n8n **2.36.7** (`n8n/stack/compose.yml`, project `n8n`, volume `n8n_n8n-data`) + task runners, sandbox, searxng | `pnpm n8n:up / down / logs`. UI + API on :5678 |
 | LLM (in n8n) | Google Gemini (`gemini-3-flash-preview`, `gemini-3.1-flash-lite`), Polish output | Provider decision: Q-03 |
@@ -61,16 +61,10 @@ The current workflow (MeelPrep - Generate menu) has known bugs: no `regenerate_m
 
 ## Owner to-do (outside agent permissions)
 
-1. Move the n8n secrets file into the repo stack folder (agents can't touch `.env` files), then start the stack:
-   `mv ~/Documents/MeelPrep/n8n/.env ~/Documents/MeelPrep/meelprep/n8n/stack/.env && rmdir ~/Documents/MeelPrep/n8n && pnpm n8n:up`
-2. Authenticate the Supabase MCP once: run `/mcp` in Claude Code → `supabase` → authenticate.
-3. Link the cloud project and record the hand-applied migrations, then push 0004:
-   `pnpm exec supabase login && pnpm exec supabase link --project-ref afjhnfulkjbfjltsptul`
-   `pnpm exec supabase migration repair --remote --status applied 0001 0002 0003`
-   `pnpm exec supabase db push --remote` (applies 0004)
-   `pnpm db:remote:list` → 0001–0004 listed as applied on remote
-   _(2026-12-10: first attempt ran without `--remote` and hit the local stack; cloud still had no history and old quantities, checked via the Supabase MCP.)_
-4. Decide Q-03 (LLM provider, Polish output).
+1. Decide Q-03 (LLM provider, Polish output).
+2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
+
+Done 2026-12-10: n8n `.env` moved to `n8n/stack/` (stack runs from the repo, same volume); Supabase MCP authenticated; cloud linked, 0001–0003 repaired and 0004 pushed (verified: history 0001–0004, lentil stew 80 g / 250 ml, column comment set); `.env.example` committed.
 
 ## Secrets and env (names only)
 
