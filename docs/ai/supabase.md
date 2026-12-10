@@ -1,16 +1,28 @@
 # Supabase
 
-## Migrations (run in order)
+## Environments
 
-Apply in the Supabase SQL editor (CLI optional):
+| | Cloud (production) | Local (agents / dev) |
+| --- | --- | --- |
+| What | Project **MeelPrep**, ref `afjhnfulkjbfjltsptul` | Supabase CLI stack from `supabase/config.jsonc` (ports **554xx**) |
+| Start | always on | `pnpm db:start` / `pnpm db:stop` / `pnpm db:status` |
+| Migrations | **owner only**: `pnpm exec supabase db push` after a PR is merged | `pnpm db:reset` re-applies all migrations + `seed.sql` |
+| Agent access | read-only Supabase MCP (scoped to the project) | full (CLI, psql via `docker exec supabase_db_meelprep psql -U postgres`) |
+
+One-time cloud link (owner): `pnpm exec supabase login && pnpm exec supabase link --project-ref afjhnfulkjbfjltsptul`. Migrations 0001–0003 were applied by hand before the CLI existed, so record them once with `pnpm exec supabase migration repair --status applied 0001 0002 0003` before the first `db push`.
+
+Writing a migration: `pnpm db:migration <name>` (timestamped file, avoids clashes between parallel branches) → `pnpm db:reset` → `pnpm db:types` → commit both. Never edit a merged migration.
+
+## Migrations (in order)
 
 | File | Purpose |
 | --- | --- |
 | [`0001_init.sql`](../../supabase/migrations/0001_init.sql) | Enums, tables, RLS, diet tags seed, demo profile, pgvector, Realtime publication |
 | [`0002_recipes_write.sql`](../../supabase/migrations/0002_recipes_write.sql) | Allow demo user to insert/update name-only recipes (favorites before ingredients) |
 | [`0003_shopping_used_for.sql`](../../supabase/migrations/0003_shopping_used_for.sql) | `shopping_list_items.used_for text[]` for meal labels on ingredients |
+| [`0004_per_portion_quantities.sql`](../../supabase/migrations/0004_per_portion_quantities.sql) | `recipe_ingredients.quantity` documented as **per portion**; rescales whole-pot seed/catalog rows (D-02) |
 
-After schema changes, update [`src/lib/supabase/database.types.ts`](../../src/lib/supabase/database.types.ts) if columns/enums changed.
+[`src/lib/supabase/database.types.ts`](../../src/lib/supabase/database.types.ts) is **generated** (`pnpm db:types` against the local stack). Don't edit it by hand.
 
 ## Demo user
 

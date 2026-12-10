@@ -21,10 +21,21 @@ Keep this file aligned with shipped behavior. Mirror significant updates in [`RE
 - [x] **New menu** archives current and **redirects** to `/?menu=<new-id>`
 - [x] **Skip generation** — fully filled draft → **Build shopping list**
 - [x] Shopping list: categories, manual extras, copy; **ingredient → meal labels** (`used_for` + recipe rehydrate)
-- [x] Live n8n webhook supported via `N8N_WEBHOOK_URL` (user workflow outside repo)
+- [x] Live n8n webhook supported via `N8N_WEBHOOK_URL` (workflow JSON in `n8n/workflows/`)
+- [x] Runtime validation for all n8n payload variants and stable 400/401 errors
+- [x] OpenAPI 3.0 contract + importable Postman collections/environments/examples
+- [x] Newman contract, negative, schema, data-driven, and PostgREST smoke tests
+- [x] Public example-only Postman mock + isolated daily cloud monitor
+- [x] GitHub Actions Postman job with JUnit artifact
 
 ## In progress / next
 
+Detailed, prioritized backlogs: [`docs/journal/`](journal/README.md) (refactor R-xx, features F-xx, n8n N-xx).
+
+- [x] n8n workflow-as-code tooling (`n8n/`, `pnpm n8n …`) + agent journal
+- [x] n8n stack + MeelPrep workflow versioned in `n8n/`; Supabase CLI project (local stack for agents)
+- [x] Recipe quantities defined as per portion (`0004_per_portion_quantities.sql`)
+- [ ] Rebuild the live n8n workflow to spec: regenerate branch, job tracking by `job_id`, webhook auth, no duplicated shopping items (journal N-03…N-06)
 - [ ] n8n workflow: always populate `shopping_list_items.used_for` on aggregate
 - [ ] pgvector cache-hit in n8n (embed + search before LLM)
 - [ ] Supabase Auth UI (RLS helper already supports `auth.uid()`)
@@ -72,6 +83,8 @@ Two-phase AI: **names during review**, **ingredients after approve**.
 - Favoriting without `0002` fails RLS on `recipes`.
 - n8n PostgREST filters: separate `eq` conditions, not SQL strings.
 - Service role never in client bundle.
+- Cloud monitors target only the example mock; scheduled runs must never mutate live n8n/Supabase data.
+- Postman shared assets contain no production webhook secret or service-role key.
 
 ## File map
 

@@ -7,7 +7,11 @@ Source of truth for payloads: [`src/lib/n8n/contracts.ts`](../../src/lib/n8n/con
 - **Method:** POST
 - **Body:** JSON with required `action`, `job_id`, `menu_id`, `user_id`
 - **Header:** `x-webhook-secret` when `N8N_WEBHOOK_SECRET` is configured
-- **Response:** App expects success quickly; heavy work runs async in n8n. Prefer **Respond when last node finishes** (or equivalent) so DB writes complete before the UI timeout (10s).
+- **Response:** respond `200 {"ok":true}` **immediately** (Webhook node: respond immediately / Respond to Webhook right after validation), then do the work asynchronously. The Postman contract asserts < 2 s. Progress is tracked through `generation_jobs` (`running` → `done` | `error`, matched by `id = job_id`). Note: the UI still gives up after 10 s (R-05).
+- **Validation:** the local route validates the complete action-specific union at runtime. Malformed JSON, unknown actions, invalid slots, non-positive portions, and missing fields return `400`; a wrong secret returns `401`.
+
+The portable OpenAPI/Postman copy is in [`postman/`](../../postman/README.md).
+Keep it synchronized with [`contracts.ts`](../../src/lib/n8n/contracts.ts).
 
 ## Actions
 
