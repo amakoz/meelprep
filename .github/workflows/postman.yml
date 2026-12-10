@@ -1,10 +1,15 @@
-name: Postman contract tests
+name: CI
+
+# The job id `newman` is the required status check on main and develop.
+# Static checks run as steps of this job (not a separate job) so they're
+# enforced by that same required check without changing branch protection.
 
 on:
   pull_request:
   push:
     branches:
       - main
+      - develop
   workflow_dispatch:
 
 permissions:
@@ -32,6 +37,15 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: n8n workflows contain no secrets
+        run: pnpm n8n check
 
       - name: Build application
         run: pnpm build
