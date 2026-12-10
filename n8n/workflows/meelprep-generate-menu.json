@@ -1,0 +1,680 @@
+{
+  "active": true,
+  "connections": {
+    "Create a row": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Shopping list ready",
+            "type": "main"
+          },
+          {
+            "index": 0,
+            "node": "Generation done1",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Generate meal names": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Get empty items",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Generate products": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Merge",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Generation running": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Generate meal names",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Get a shopping list": {
+      "main": [
+        [
+          {
+            "index": 1,
+            "node": "Merge",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Get empty items": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Update empty meals",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Get ingredients": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Create a row",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Get ingredients",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Generation running",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "Generate products",
+            "type": "main"
+          },
+          {
+            "index": 0,
+            "node": "Get a shopping list",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Update empty meals": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Generation done",
+            "type": "main"
+          },
+          {
+            "index": 0,
+            "node": "Menu reviewing",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Switch",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "id": "ks7rgVxJBZVfPQmA",
+  "name": "MeelPrep - Generate menu",
+  "nodes": [
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "id": "a1e77038-ac76-4db3-a813-96c4580c9f3e",
+      "name": "Create a row",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "shopping_list_id",
+              "fieldValue": "={{ $('Merge').all()[1].json.id}}"
+            },
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $json.name }}"
+            },
+            {
+              "fieldId": "quantity",
+              "fieldValue": "={{ $json.quantity }}"
+            },
+            {
+              "fieldId": "unit",
+              "fieldValue": "={{ $json.unit }}"
+            },
+            {
+              "fieldId": "category",
+              "fieldValue": "={{ $json.category }}"
+            },
+            {
+              "fieldId": "is_manual",
+              "fieldValue": "false"
+            },
+            {
+              "fieldId": "sort_order",
+              "fieldValue": "={{ $runIndex }}"
+            },
+            {
+              "fieldId": "used_for",
+              "fieldValue": "={{ $json.used_for }}"
+            }
+          ]
+        },
+        "tableId": "shopping_list_items"
+      },
+      "position": [
+        768,
+        576
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "googlePalmApi": {
+          "id": "D5o107IRMtFX2cZP",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "executeOnce": true,
+      "id": "07e4ccce-6949-4119-94dc-47561f85d20d",
+      "name": "Generate meal names",
+      "parameters": {
+        "builtInTools": {},
+        "jsonOutput": true,
+        "messages": {
+          "values": [
+            {
+              "content": "=Propose home-cook meal names for {{ JSON.stringify($json.request.empty) }}.\nHonor {{ JSON.stringify($json.request.diet_tags) }}.\nDo not reuse any name in {{ JSON.stringify($json.request.filled) }} (or close duplicates).\nDo not invent ingredients, recipes, or IDs.\nReturn exactly {{ $json.request.empty.length }} items, same order as {{ JSON.stringify($json.request.empty) }}. Return should be PL language\n\nExpected output:\n{\n  \"meals\": [\n    { \"slot\": \"dinner\", \"position\": 0, \"name\": \"Grilled chicken with rice\" },\n    { \"slot\": \"dinner\", \"position\": 1, \"name\": \"Lentil and vegetable stew\" }\n  ]\n}"
+            }
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "options": {}
+      },
+      "position": [
+        192,
+        192
+      ],
+      "retryOnFail": true,
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2
+    },
+    {
+      "credentials": {
+        "googlePalmApi": {
+          "id": "D5o107IRMtFX2cZP",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "executeOnce": true,
+      "id": "1e0caa83-5361-4446-aaa1-2f1c80eabadf",
+      "name": "Generate products",
+      "parameters": {
+        "builtInTools": {},
+        "jsonOutput": true,
+        "messages": {
+          "values": [
+            {
+              "content": "=Propose ingredients for {{ JSON.stringify($json.body.meals) }}. Scale to total grocery qty for {{ $json.body.portions }} people. category must be one of: produce, dairy, meat, bakery, pantry, frozen, spices, other. Merge duplicate name + unit (sum quantities). Skip inserting recipes / recipe_ingredients for now. Return should be PL language\n\nExpected output:\n{\n  \"items\": [\n    { \"name\": \"chicken breast\", \"quantity\": 800, \"unit\": \"g\", \"category\": \"meat\", \"used_for\": [\"Greek salad\"] },\n    { \"name\": \"rice\", \"quantity\": 400, \"unit\": \"g\", \"category\": \"pantry\", \"used_for\": [\"Greek salad\", \"Chicken with vegetables\"] }\n  ]\n}"
+            }
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "cachedResultName": "models/gemini-3.1-flash-lite",
+          "mode": "list",
+          "value": "models/gemini-3.1-flash-lite"
+        },
+        "options": {}
+      },
+      "position": [
+        -160,
+        480
+      ],
+      "retryOnFail": true,
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "fe898630-3ea6-4a95-8a28-93b295b7840a",
+      "name": "Generation done",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "done"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "menu_id",
+              "keyValue": "={{ $json.menu_id }}"
+            }
+          ]
+        },
+        "operation": "update",
+        "tableId": "generation_jobs"
+      },
+      "position": [
+        992,
+        96
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "d4f7806d-9f27-4d34-b1ff-dd58050263d7",
+      "name": "Generation done1",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "done"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "id",
+              "keyValue": "={{ $('Switch').first().json.body.job_id }}"
+            }
+          ]
+        },
+        "operation": "update",
+        "tableId": "generation_jobs"
+      },
+      "position": [
+        992,
+        672
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "id": "f561b59e-6abd-4198-8d7c-85dbf938c8b8",
+      "name": "Generation running",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "running"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "menu_id",
+              "keyValue": "={{ $json.body.menu_id }}"
+            }
+          ]
+        },
+        "operation": "update",
+        "tableId": "generation_jobs"
+      },
+      "position": [
+        -96,
+        192
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "fe0f4b03-4a56-4f38-ba25-7c4b02cd37da",
+      "name": "Get a shopping list",
+      "parameters": {
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "menu_id",
+              "keyValue": "={{ $('Webhook').first().json.body.menu_id }}"
+            }
+          ]
+        },
+        "operation": "get",
+        "tableId": "shopping_lists"
+      },
+      "position": [
+        -96,
+        672
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "id": "1fb4f535-0d8a-410b-930d-369cbddd5b60",
+      "name": "Get empty items",
+      "parameters": {
+        "jsCode": "return JSON.parse($input.first().json.content.parts[0].text)['meals']"
+      },
+      "position": [
+        544,
+        192
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "id": "cd9f2b93-4b98-409e-8e65-4d1bc1969d98",
+      "name": "Get ingredients",
+      "parameters": {
+        "jsCode": "return JSON.parse($input.first().json.content.parts[0].text)['items']"
+      },
+      "position": [
+        544,
+        576
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "d5dd90f2-1085-40a4-802b-8e667fa96853",
+      "name": "Menu reviewing",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "review"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "id",
+              "keyValue": "={{ $json.menu_id }}"
+            }
+          ]
+        },
+        "operation": "update",
+        "tableId": "menus"
+      },
+      "position": [
+        992,
+        288
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "id": "87dab36d-4629-4424-ad2c-a628cf947987",
+      "name": "Merge",
+      "parameters": {},
+      "position": [
+        256,
+        576
+      ],
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "17185d25-5dad-4713-bd4d-7fef87a38447",
+      "name": "Shopping list ready",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "ready"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "id",
+              "keyValue": "={{ $json.shopping_list_id }}"
+            }
+          ]
+        },
+        "operation": "update",
+        "tableId": "shopping_lists"
+      },
+      "position": [
+        992,
+        480
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "id": "edc7479c-5eaf-4a77-ba08-af5c15744f46",
+      "name": "Switch",
+      "parameters": {
+        "options": {},
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "3a0e1757-368d-4197-81e4-bac3dbb8ef35",
+                    "leftValue": "={{ $json.body.action }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "generate_menu"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                }
+              },
+              "outputKey": "generate_menu",
+              "renameOutput": true
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "efcfef2d-e41a-4505-ab24-4fb4f008a73d",
+                    "leftValue": "={{ $json.body.action }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "generate_shopping"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                }
+              },
+              "outputKey": "generate_shopping",
+              "renameOutput": true
+            }
+          ]
+        }
+      },
+      "position": [
+        -384,
+        480
+      ],
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "id": "1ea6daac-fddc-4aa8-84f0-483dbe1df34b",
+      "name": "Update empty meals",
+      "parameters": {
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "display_name",
+              "fieldValue": "={{ $json.name }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "generated"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "ready"
+            }
+          ]
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "menu_id",
+              "keyValue": "={{ $('Webhook').first().json.body.menu_id }}"
+            },
+            {
+              "condition": "eq",
+              "keyName": "slot",
+              "keyValue": "={{ $json.slot }}"
+            },
+            {
+              "condition": "eq",
+              "keyName": "position",
+              "keyValue": "={{ $json.position }}"
+            }
+          ]
+        },
+        "matchType": "allFilters",
+        "operation": "update",
+        "tableId": "menu_meals"
+      },
+      "position": [
+        768,
+        192
+      ],
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1
+    },
+    {
+      "id": "c7ad34b3-e5f7-4710-a027-fa8d321a3b28",
+      "name": "Webhook",
+      "parameters": {
+        "httpMethod": "POST",
+        "options": {},
+        "path": "d20355ba-61ae-44da-bdec-22c0bee6a605",
+        "responseMode": "lastNode"
+      },
+      "position": [
+        -608,
+        480
+      ],
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "webhookId": "d20355ba-61ae-44da-bdec-22c0bee6a605"
+    }
+  ],
+  "settings": {
+    "availableInMCP": false,
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Warsaw"
+  },
+  "tags": []
+}
