@@ -28,7 +28,7 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 | Data (prod) | Supabase cloud **MeelPrep** `afjhnfulkjbfjltsptul` | Linked to the CLI. History 0001–0004 recorded (0001–0003 by `migration repair`, 0004 pushed), verified via the Supabase MCP on 2026-12-10. New migrations: owner runs `pnpm exec supabase db push --remote` after merge |
 | Data (dev) | Supabase CLI **3.6.0** (devDep), `supabase/config.jsonc`, local ports **554xx** | `pnpm db:start / db:reset / db:types` |
 | Orchestration | n8n **2.36.7** (`n8n/stack/compose.yml`, project `n8n`, volume `n8n_n8n-data`) + task runners, sandbox, searxng | `pnpm n8n:up / down / logs`. UI + API on :5678 |
-| LLM (in n8n) | Google Gemini (`gemini-3-flash-preview`, `gemini-3.1-flash-lite`), Polish output | Settled: D-08 |
+| LLM (in n8n) | Google Gemini (`gemini-3-flash-preview` for names + products; products moved off `gemini-3.1-flash-lite` in N-04, which kept answering 503), Polish output | Settled: D-08 |
 | Tooling | pnpm 9.12.3, Node 26 locally / 20 in CI, newman 6 | `pnpm` only |
 | CI | `.github/workflows/postman.yml` (check name `newman`): lint → typecheck (`next typegen` + tsc) → `n8n check` → build → start (no Supabase) → Newman | Since R-03. No DB/type-drift check yet (R-20) |
 
