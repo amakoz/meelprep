@@ -28,7 +28,7 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 | Data (prod) | Supabase cloud **MeelPrep** `afjhnfulkjbfjltsptul` | Linked to the CLI. History 0001–0004 recorded (0001–0003 by `migration repair`, 0004 pushed), verified via the Supabase MCP on 2026-12-10. New migrations: owner runs `pnpm exec supabase db push --remote` after merge |
 | Data (dev) | Supabase CLI **3.6.0** (devDep), `supabase/config.jsonc`, local ports **554xx** | `pnpm db:start / db:reset / db:types` |
 | Orchestration | n8n **2.36.7** (`n8n/stack/compose.yml`, project `n8n`, volume `n8n_n8n-data`) + task runners, sandbox, searxng | `pnpm n8n:up / down / logs`. UI + API on :5678 |
-| LLM (in n8n) | Google Gemini (`gemini-3-flash-preview`, `gemini-3.1-flash-lite`), Polish output | Provider decision: Q-03 |
+| LLM (in n8n) | Google Gemini (`gemini-3-flash-preview`, `gemini-3.1-flash-lite`), Polish output | Settled: D-08 |
 | Tooling | pnpm 9.12.3, Node 26 locally / 20 in CI, newman 6 | `pnpm` only |
 | CI | `.github/workflows/postman.yml` (check name `newman`): build → start (no Supabase) → Newman | No lint/typecheck yet (R-03) |
 
@@ -61,8 +61,7 @@ The current workflow (MeelPrep - Generate menu) has known bugs: no `regenerate_m
 
 ## Owner to-do (outside agent permissions)
 
-1. Decide Q-03 (LLM provider, Polish output).
-2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
+1. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
 
 Done 2026-12-10: n8n `.env` moved to `n8n/stack/` (stack runs from the repo, same volume); Supabase MCP authenticated; cloud linked, 0001–0003 repaired and 0004 pushed (verified: history 0001–0004, lentil stew 80 g / 250 ml, column comment set); `.env.example` committed.
 

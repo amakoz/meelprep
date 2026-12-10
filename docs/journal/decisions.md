@@ -63,3 +63,11 @@ meelprep/
 
 - New dependencies are allowed when justified in the PR description (why, alternatives). Prefer small, maintained packages. Use `pnpm add`.
 - Agents may start/stop the n8n stack (`pnpm n8n:up/down`) and the local Supabase stack (`pnpm db:start/stop`). They must never delete Docker volumes (`docker compose down -v`, `docker volume rm`): `n8n_n8n-data` holds the encryption key and credentials.
+
+## D-08 LLM stays Google Gemini, output stays Polish (2026-12-10, owner)
+
+- Owner answer to Q-03: "stick to what was used before".
+- **Generation:** Google Gemini via the existing n8n credential "Google Gemini(PaLM) Api account". Models as in the live workflow: `gemini-3-flash-preview` for meal names, `gemini-3.1-flash-lite` for ingredients. A rebuild may change the model version within Gemini, but must say so in its PR.
+- **Language:** meal names and ingredients stay in **Polish** (as the live workflow does). Ingredient dedupe, `used_for` and `display_name` must use the same language. The mock catalog stays English. It's a test double, not a product surface.
+- **Embeddings (when F-03 starts):** `gemini-embedding-001` with `outputDimensionality: 1536`, so the existing `recipes.embedding vector(1536)` + HNSW needs no migration.
+- No new provider accounts or keys are needed.
