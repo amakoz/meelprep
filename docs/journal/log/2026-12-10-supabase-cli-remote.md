@@ -28,3 +28,7 @@ The owner ran the documented cloud steps (`migration repair`, `db push`), but th
 ## Follow-ups
 
 - Owner: rerun the repair + push with `--remote`, then `pnpm db:remote:list`. An agent then re-checks the cloud through the Supabase MCP.
+
+## Update: cloud verified
+
+The owner reran the commands with `--remote`. The Supabase MCP shows `list_migrations` → 0001–0004, `recipe_ingredients` per portion (lentil stew 80 / 250 / 0.5 / 1; tomato soup 200 / 1 / 1 / 10), and the quantity column comment set. `pnpm db:remote:list` (owner) shows Local = Remote for 0001–0004.
