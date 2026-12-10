@@ -96,6 +96,15 @@ export type ShoppingList = {
   items: ShoppingItem[];
 };
 
+export type GenerationJob = {
+  id: string;
+  type: JobType;
+  status: JobStatus;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type PlannerDTO = {
   usingSupabase: boolean;
   dietTags: DietTag[];
@@ -104,4 +113,6 @@ export type PlannerDTO = {
   meals: MenuMeal[];
   shoppingList: ShoppingList | null;
   history: MenuHistoryItem[];
+  /** Most recent generation job of this menu (drives waiting/recovery). */
+  latestJob: GenerationJob | null;
 };

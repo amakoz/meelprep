@@ -7,7 +7,7 @@ Source of truth for payloads: [`src/lib/n8n/contracts.ts`](../../src/lib/n8n/con
 - **Method:** POST
 - **Body:** JSON with required `action`, `job_id`, `menu_id`, `user_id`
 - **Header:** `x-webhook-secret` = `N8N_WEBHOOK_SECRET` (app). Live n8n compares it with `MEELPREP_WEBHOOK_SECRET` in `n8n/stack/.env`. The two values must be equal, and n8n rejects everything when its value is unset
-- **Response:** respond `200 {"ok":true}` **immediately** (Webhook node: respond immediately / Respond to Webhook right after validation), then do the work asynchronously. The Postman contract asserts < 2 s. Progress is tracked through `generation_jobs` (`running` → `done` | `error`, matched by `id = job_id`). Note: the UI still gives up after 10 s (R-05).
+- **Response:** respond `200 {"ok":true}` **immediately** (Webhook node: respond immediately / Respond to Webhook right after validation), then do the work asynchronously. The Postman contract asserts < 2 s. Progress is tracked through `generation_jobs` (`running` → `done` | `error`, matched by `id = job_id`). The UI waits while the job is alive. Update the job row as work progresses: a job without updates for `JOB_STALE_MS` (2 min) is failed and the menu recovered. Before writing results, check the job is still `running` (late-write guard, N-04).
 - **Validation:** the local route validates the complete action-specific union at runtime. Malformed JSON, unknown actions, invalid slots, non-positive portions, and missing fields return `400`; a wrong secret returns `401`.
 
 The portable OpenAPI/Postman copy is in [`postman/`](../../postman/README.md).

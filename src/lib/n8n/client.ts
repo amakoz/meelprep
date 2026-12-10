@@ -35,10 +35,13 @@ export async function emitN8nJob(payload: N8nPayload) {
   const secret = process.env.N8N_WEBHOOK_SECRET;
   if (secret) headers["x-webhook-secret"] = secret;
 
+  // The webhook answers before processing (contract: < 2 s), so a hung
+  // request means n8n is down or unreachable, not a slow LLM.
   const response = await fetch(url, {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!response.ok) {

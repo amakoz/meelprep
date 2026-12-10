@@ -16,7 +16,7 @@ Keep this file aligned with shipped behavior. Mirror significant updates in [`RE
 - [x] Typed n8n contracts + local mock (`/api/mock-n8n`)
 - [x] Favorites picker + manual dish names on plus slots
 - [x] Generate sends **empty slots only**; filled favorites preserved
-- [x] Realtime + polling while jobs run; 10s timeout recovery
+- [x] Realtime + polling while jobs run; job-aware recovery: waits while the job is alive, recovers on job error or after `JOB_STALE_MS` (default 2 min) without progress, and shows the job's error
 - [x] Menu history as compact **select** above AI panel
 - [x] **New menu** archives current and **redirects** to `/?menu=<new-id>`
 - [x] **Skip generation** — fully filled draft → **Build shopping list**

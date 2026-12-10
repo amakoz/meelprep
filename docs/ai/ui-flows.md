@@ -49,7 +49,7 @@ While `generating`, `regenerating`, or shopping `generating`:
 
 - Poll ~900ms
 - Realtime on menu/meals/shopping tables
-- After 10s without completion → `recoverWaitingAction` + user-visible error
+- While busy, the client polls `pollPlannerAction` (900 ms). The server (`reconcileWaitingMenu` in `dal.ts`) recovers the menu only when the latest job is `error`, has made no progress for `JOB_STALE_MS` (default 120 s, then marked `error`), or is `done` but left the menu busy for 15 s. The job's `error` text is shown to the user
 
 ## Styling
 

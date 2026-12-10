@@ -22,7 +22,7 @@ R-17 → R-03 → R-01 → R-13 → R-07 → R-05 → R-04 → R-02 → R-06 →
   Change: in `page.tsx` render `<PlannerApp key={initial.menu.id} initial={initial} />` so a menu switch remounts. Delete the sync effect. Update the ref inside handlers or an effect, not during render. Check `openMenu` (client `router.replace`) still works: the `key` changes only after the RSC re-renders.
   Done when: `pnpm lint` is clean, and the AGENTS.md smoke steps 4–5 (New menu, history switch) still pass.
 
-- [ ] **R-05 Job-aware waiting instead of a 10 s client timeout.** `PlannerApp.tsx:35,91-107`. After 10 s the client calls `recoverWaitingAction`, which resets the menu while a real n8n/LLM run is still going (see `02-n8n-layer.md` N-R2).
+- [x] **R-05 Job-aware waiting instead of a 10 s client timeout.** _Done 2026-12-10 ([log](log/2026-12-10-R-05-job-aware-waiting.md))._ `PlannerApp.tsx:35,91-107`. After 10 s the client calls `recoverWaitingAction`, which resets the menu while a real n8n/LLM run is still going (see `02-n8n-layer.md` N-R2).
   Change: drive the UI from the latest `generation_jobs` row for the menu (`queued/running/done/error`). Recover only when the job is `error`, or stale past a configurable limit (e.g. `JOB_STALE_MS`, default 120 s, based on `updated_at`). Show `generation_jobs.error` to the user. Consider moving recovery server-side (guarded by job status). Also add a `fetch` timeout in `emitN8nJob` (`AbortSignal.timeout`).
   Done when: a 30 s artificial delay in the mock (`handlers.ts` delay) completes without recovery, and a forced error recovers and shows the message.
 

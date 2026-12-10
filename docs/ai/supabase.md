@@ -64,7 +64,7 @@ Publication includes `menus`, `menu_meals`, `shopping_lists`, `shopping_list_ite
 | Heart / favorite fails RLS on `recipes` | Run `0002_recipes_write.sql` |
 | Shopping items missing meal labels | Run `0003`; n8n must set `used_for` or link `ingredient_id` + recipes |
 | Writes silently fail | Missing service role for server paths that bypass RLS |
-| UI stuck on generating | n8n returned 200 before DB writes; check job row + 10s timeout recovery |
+| UI stuck on generating | Check the latest `generation_jobs` row: `error` recovers at the next poll, `queued`/`running` recovers after `JOB_STALE_MS` without updates |
 
 ## In-memory fallback
 

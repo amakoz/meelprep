@@ -93,6 +93,8 @@ export type JobRow = {
   status: JobStatus;
   request: Record<string, unknown>;
   error: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type MemoryStore = {

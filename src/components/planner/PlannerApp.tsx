@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   assignFavoriteAction,
@@ -8,7 +8,7 @@ import {
   clearSlotAction,
   generateMenuAction,
   getPlannerSnapshot,
-  recoverWaitingAction,
+  pollPlannerAction,
   regenerateMealsAction,
   renameMealAction,
   saveSettingsAction,
@@ -26,21 +26,13 @@ import { HistoryPanel } from "@/components/planner/HistoryPanel";
 import { PlusIcon } from "@/components/planner/Icons";
 import { ReviewBar } from "@/components/planner/ReviewBar";
 import { ShoppingPanel } from "@/components/planner/ShoppingPanel";
-import { isBoardFilled, isPlanningLocked } from "@/lib/menu-utils";
+import { isBoardFilled, isBusy, isPlanningLocked } from "@/lib/menu-utils";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { MealSlot, MealsPerSlot, MenuMeal, PlannerDTO } from "@/lib/types";
 
 type Props = { initial: PlannerDTO };
 
-const JOB_TIMEOUT_MS = 10_000;
-
-function isBusy(data: PlannerDTO) {
-  return (
-    data.menu.status === "generating" ||
-    data.meals.some((meal) => meal.status === "regenerating") ||
-    data.shoppingList?.status === "generating"
-  );
-}
+const POLL_MS = 900;
 
 function formatMenuDate(iso: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -69,11 +61,28 @@ export function PlannerApp({ initial }: Props) {
   }, [data.menu.id]);
   const busyFlag = isBusy(data);
   const locked = isPlanningLocked(data.menu.status);
+  // Whether the menu was busy as of the last applied snapshot.
+  const busyRef = useRef(busyFlag);
+  useEffect(() => {
+    busyRef.current = busyFlag;
+  }, [busyFlag]);
+
+  function applySnapshot(next: PlannerDTO) {
+    const wasBusy = busyRef.current;
+    busyRef.current = isBusy(next);
+    setData(next);
+    if (wasBusy && !busyRef.current && next.latestJob?.status === "error") {
+      setError(next.latestJob.error ?? "Generation failed. Try again.");
+    }
+  }
 
   async function refresh(menuId = menuIdRef.current) {
-    const next = await getPlannerSnapshot(menuId);
-    setData(next);
+    applySnapshot(await getPlannerSnapshot(menuId));
   }
+
+  // Non-reactive callbacks for the poll and Realtime effects.
+  const onPollSnapshot = useEffectEvent((next: PlannerDTO) => applySnapshot(next));
+  const onRealtimeChange = useEffectEvent(() => void refresh());
 
   function openMenu(menuId: string) {
     menuIdRef.current = menuId;
@@ -86,22 +95,22 @@ export function PlannerApp({ initial }: Props) {
     });
   }
 
+  // While busy, poll through the server reconcile: it keeps waiting as long as
+  // the job is alive and recovers the menu when the job failed or went stale
+  // (R-05). There is no fixed client-side deadline anymore.
   useEffect(() => {
     if (!busyFlag) return;
+    let inFlight = false;
     const poll = window.setInterval(() => {
-      void refresh();
-    }, 900);
-    const timeout = window.setTimeout(() => {
-      startTransition(async () => {
-        await recoverWaitingAction(data.menu.id);
-        setError("No response from n8n yet. Try again when the workflow is ready.");
-        await refresh();
-      });
-    }, JOB_TIMEOUT_MS);
-    return () => {
-      window.clearInterval(poll);
-      window.clearTimeout(timeout);
-    };
+      if (inFlight) return;
+      inFlight = true;
+      void pollPlannerAction(menuIdRef.current)
+        .then(onPollSnapshot)
+        .finally(() => {
+          inFlight = false;
+        });
+    }, POLL_MS);
+    return () => window.clearInterval(poll);
   }, [busyFlag, data.menu.id]);
 
   useEffect(() => {
@@ -118,7 +127,7 @@ export function PlannerApp({ initial }: Props) {
           table: "menus",
           filter: `id=eq.${data.menu.id}`,
         },
-        () => void refresh(),
+        () => onRealtimeChange(),
       )
       .on(
         "postgres_changes",
@@ -128,7 +137,7 @@ export function PlannerApp({ initial }: Props) {
           table: "menu_meals",
           filter: `menu_id=eq.${data.menu.id}`,
         },
-        () => void refresh(),
+        () => onRealtimeChange(),
       )
       .on(
         "postgres_changes",
@@ -138,7 +147,7 @@ export function PlannerApp({ initial }: Props) {
           table: "shopping_lists",
           filter: `menu_id=eq.${data.menu.id}`,
         },
-        () => void refresh(),
+        () => onRealtimeChange(),
       )
       .subscribe();
     return () => {

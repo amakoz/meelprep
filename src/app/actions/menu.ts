@@ -9,6 +9,7 @@ import {
   fillSlotFromFavorite,
   persistSettingsAndResize,
   recoverFromWaitingJob,
+  reconcileWaitingMenu,
   startGenerateMenu,
   startNewMenu,
   startRegenerateMeals,
@@ -31,9 +32,9 @@ export async function getPlannerSnapshot(menuId?: string) {
   return getPlannerDTO(menuId);
 }
 
-export async function recoverWaitingAction(menuId: string) {
-  await recoverFromWaitingJob(menuId);
-  await refresh();
+/** Poll while busy: returns fresh state, recovering failed or stale jobs. */
+export async function pollPlannerAction(menuId: string) {
+  return reconcileWaitingMenu(menuId);
 }
 
 export async function saveSettingsAction(input: {

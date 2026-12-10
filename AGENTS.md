@@ -39,6 +39,8 @@ pnpm dev
 | `N8N_WEBHOOK_URL` | Mock (`…/api/mock-n8n`) or live n8n webhook |
 | `N8N_WEBHOOK_SECRET` | Shared secret sent as `x-webhook-secret`. Must equal `MEELPREP_WEBHOOK_SECRET` in `n8n/stack/.env` |
 | `DEMO_USER_ID` | Must match seeded profile in `0001_init.sql` |
+| `JOB_STALE_MS` | Optional. A job with no update for this long is failed and the menu recovered (default 120000) |
+| `MOCK_N8N_DELAY_MS` / `MOCK_N8N_FAIL` | Optional, mock only: add a delay / force a job error (testing R-05 paths) |
 | `N8N_API_URL` / `N8N_API_KEY` | Agent tooling only (`pnpm n8n`, n8n-mcp) |
 
 ---
@@ -95,7 +97,7 @@ Key UX (current):
 | Status | UI |
 | --- | --- |
 | `draft` | Plus slots + AI panel; may skip to shop if full |
-| `generating` | Disabled controls; poll + Realtime; 10s timeout → recover |
+| `generating` | Disabled controls; poll + Realtime; recover only on job `error` / stale (`JOB_STALE_MS`, default 2 min) |
 | `review` | Rename, select, regenerate, approve |
 | `approved` / `shopping` | Planning locked; shopping panel; history + New menu |
 
