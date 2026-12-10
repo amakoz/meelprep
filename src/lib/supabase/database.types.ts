@@ -245,6 +245,15 @@ isOneToOne: false
           Functions: {
             "current_app_user_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"mp_category_rank":
+{ Args: { "p_category": Database["public"]['Enums']["ingredient_category"] }; Returns: number
+                           },
+"mp_shopping_plan":
+{ Args: { "p_meals": Json }; Returns: Json
+                           },
+"mp_write_shopping_list":
+{ Args: { "p_job_id": string,"p_meals": Json }; Returns: Json
                            }
           }
           Enums: {

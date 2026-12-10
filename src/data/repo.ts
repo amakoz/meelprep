@@ -1227,9 +1227,9 @@ export async function upsertShoppingListForMenu(input: {
       user_id: userId,
       status: "ready",
     });
-    const manuals = [...store.shoppingItems.values()].filter(
-      (item) => item.shopping_list_id === listId && item.is_manual,
-    );
+    const manuals = [...store.shoppingItems.values()]
+      .filter((item) => item.shopping_list_id === listId && item.is_manual)
+      .sort((a, b) => a.sort_order - b.sort_order);
     for (const item of [...store.shoppingItems.values()]) {
       if (item.shopping_list_id === listId && !item.is_manual) {
         store.shoppingItems.delete(item.id);
@@ -1259,11 +1259,16 @@ export async function upsertShoppingListForMenu(input: {
       .eq("shopping_list_id", listId)
       .eq("is_manual", false);
     if (deleteError) throw new Error(deleteError.message);
-    const { data: manuals } = await client
+    // Manual items keep their relative order after the generated ones (parity
+    // with mp_write_shopping_list, N-06).
+    const { data: manuals, error: manualsError } = await client
       .from("shopping_list_items")
       .select("*")
       .eq("shopping_list_id", listId)
-      .eq("is_manual", true);
+      .eq("is_manual", true)
+      .order("sort_order")
+      .order("created_at");
+    if (manualsError) throw new Error(manualsError.message);
     await insertShoppingItems(
       listId,
       input.items,
