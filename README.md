@@ -72,7 +72,7 @@ n8n/stack/                    n8n Docker stack (compose; secrets in a gitignored
 n8n/workflows/                n8n workflow JSON (source of truth, synced with `pnpm n8n`)
 docs/journal/                 Agent journal: state, backlogs, decisions
 postman/                     OpenAPI, collections, environments, iteration data
-.github/workflows/postman.yml Newman contract tests + JUnit artifact
+.github/workflows/postman.yml CI: lint, typecheck, n8n secret check, build, Newman + JUnit
 ```
 
 ### Data model (short)

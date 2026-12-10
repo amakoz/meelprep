@@ -14,7 +14,7 @@ R-17 → R-03 → R-01 → R-13 → R-07 → R-05 → R-04 → R-02 → R-06 →
 - [ ] **R-17 Commit the pending work.** _In progress: PR `chore/agent-foundation` → develop (log 2026-12-10-foundation)._ Postman/OpenAPI suite, `isN8nPayload`, docs, plus the new `n8n/` + `docs/journal/` are uncommitted on `main`.
   Done when: clean `git status`, and these land as separate commits (postman, n8n tooling + journal).
 
-- [ ] **R-03 CI runs lint + typecheck** (+ `pnpm n8n check`, and `supabase db reset`/type-drift check later). `.github/workflows/postman.yml` only builds and runs Newman, so lint errors pass CI today.
+- [x] **R-03 CI runs lint + typecheck** _Done 2026-12-10 ([log](log/2026-12-10-R-03-ci-checks.md)): steps in the required `newman` job. `typecheck` now runs `next typegen` first (clean checkouts lack `LayoutProps`). DB drift moved to R-20._ (+ `pnpm n8n check`, and `supabase db reset`/type-drift check later). `.github/workflows/postman.yml` only builds and runs Newman, so lint errors pass CI today.
   Change: add `pnpm lint` and `pnpm typecheck` steps (or a separate `checks` job) before build.
   Done when: CI fails on lint/type errors. Requires R-01 first or CI goes red.
 
@@ -57,6 +57,9 @@ R-17 → R-03 → R-01 → R-13 → R-07 → R-05 → R-04 → R-02 → R-06 →
 - [ ] **R-19 Browser smoke test in the repo.** The AGENTS.md manual smoke steps are only run by hand. R-01 used an ad-hoc Playwright script (local Supabase + mock; New menu, history switch, reload, no console errors).
   Change: add `playwright-core` (or `@playwright/test`) as a devDep and `pnpm smoke` covering steps 1–5 against `pnpm db:start` + `/api/mock-n8n`; later a CI job with `supabase start`.
   Done when: `pnpm smoke` runs all 5 steps headless and fails on console errors.
+
+- [ ] **R-20 CI: migrations apply + generated types don't drift.** Run `supabase start` (or `supabase db start`) in CI, then `pnpm db:types` and `git diff --exit-code src/lib/supabase/database.types.ts`.
+  Done when: a migration that breaks `db reset`, or a schema change without regenerated types, fails CI. Keep it inside the `newman` job or ask the owner to make a new job a required check (agents can't change protection, D-01).
 
 - [ ] **R-16 Slim `PlannerApp.tsx` (424 lines).** Extract `usePlannerSync` (poll + Realtime + job wait), `useSettingsQueue` (350 ms debounce), and action handlers. Do it together with R-01/R-05.
 
