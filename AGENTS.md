@@ -133,7 +133,7 @@ Details: [`docs/ai/supabase.md`](docs/ai/supabase.md).
 ## Verify after changes
 
 ```bash
-pnpm lint        # baseline 2026-12-10: 2 known errors in PlannerApp.tsx (R-01)
+pnpm lint        # must be clean (since R-01)
 pnpm typecheck
 pnpm build
 pnpm db:reset && pnpm db:types   # if you touched supabase/migrations (types must not drift)

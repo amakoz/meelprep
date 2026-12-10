@@ -60,15 +60,13 @@ export function PlannerApp({ initial }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const settingsTimer = useRef<number | null>(null);
+  // Latest menu id for async callbacks (poll, Realtime, transitions).
+  // page.tsx keys this component by menu id, so a server-side menu switch
+  // remounts it with fresh state instead of syncing props into state.
   const menuIdRef = useRef(data.menu.id);
-  menuIdRef.current = data.menu.id;
-
   useEffect(() => {
-    setData(initial);
-    menuIdRef.current = initial.menu.id;
-    setSelectedIds([]);
-    setNote("");
-  }, [initial.menu.id]);
+    menuIdRef.current = data.menu.id;
+  }, [data.menu.id]);
   const busyFlag = isBusy(data);
   const locked = isPlanningLocked(data.menu.status);
 

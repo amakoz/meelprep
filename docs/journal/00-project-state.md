@@ -47,7 +47,7 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 | Check | Result |
 | --- | --- |
 | `pnpm typecheck` | ✅ |
-| `pnpm lint` | ❌ 2 errors + 1 warning in `PlannerApp.tsx:64-71` (R-01) |
+| `pnpm lint` | ✅ clean (R-01, 2026-12-10) |
 | `pnpm build` | ✅ |
 | `pnpm n8n check` | ✅ no hardcoded secrets |
 | `pnpm n8n status` | ✅ API reachable, 7 remote workflows, 1 versioned |
