@@ -47,6 +47,9 @@ jobs:
       - name: n8n workflows contain no secrets
         run: pnpm n8n check
 
+      - name: n8n Code node unit tests
+        run: pnpm test:n8n
+
       - name: Build application
         run: pnpm build
 

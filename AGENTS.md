@@ -141,6 +141,7 @@ pnpm build
 pnpm db:reset && pnpm db:types   # if you touched supabase/migrations (types must not drift)
 pnpm postman:test # with the app running locally
 pnpm n8n check    # if you touched n8n/workflows
+pnpm test:n8n     # n8n Code node unit tests (CI runs both)
 ```
 
 Manual smoke (with Supabase + dev server):

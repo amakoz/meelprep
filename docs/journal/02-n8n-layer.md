@@ -33,14 +33,18 @@ Webhook (POST, responseMode=responseNode)
 ```
 Job input (Execute Workflow Trigger, passthrough: the generation_jobs row; request = N8nPayload)
  └─ Switch on request.action (fallback output on)
-     ├─ generate_menu ─► Generate meal names (Gemini gemini-3-flash-preview, retry 3×)
+     ├─ generate_menu ─► Generate meal names (Gemini, 3 candidates per slot, retry 3×)
      │                  ─► Menu guard: load job ─► still running? ─no─► Job no longer running (no-op)
-     │                  ─► Get empty items (parse) ─► Update empty meals (menu_id+slot+position) ─► Menu reviewing
+     │                  ─► Pick unique names (Code) ─► Update empty meals (menu_id+slot+position AND source=empty;
+     │                     display_name, source=generated, status=ready, regenerate_note=null, recipe_id=null) ─► Menu reviewing
+     ├─ regenerate_meals ─► Regenerate meal names (Gemini: note, diet tags, exclude keep_names + current names; 3 candidates)
+     │                     ─► Regenerate guard ─► Pick regenerated names (Code, by menu_meal_id)
+     │                     ─► Update regenerated meals (id AND status=regenerating; same fields) ─► Menu reviewing (regenerate)
      ├─ generate_shopping ─► Generate products (Gemini gemini-3-flash-preview, retry 3×) ┐
      │                     ─► Get a shopping list (menu_id)                              ┴─► Merge
      │                        ─► Shopping guard: load job ─► still running? ─no─► Job no longer running
      │                        ─► Get ingredients (parse) ─► Create a row (shopping_list_items) ─► Shopping list ready
-     └─ fallback (regenerate_meals until N-05) ─► No route yet (no-op) → job done → app reconcile restores the menu in ~15 s
+     └─ fallback ─► No route yet (no-op; unreachable while the front door validates actions)
 ```
 Every successful child run ends on a node with ≥1 item, so `Mark job done` always runs. Don't use `alwaysOutputData` on `Run job`: it emits `{}` on success next to the error item, and done would win (found in testing).
 
@@ -48,7 +52,7 @@ Every successful child run ends on a node with ≥1 item, so `Mark job done` alw
 
 | # | Gap | Severity | Consequence | Fix item |
 | --- | --- | --- | --- | --- |
-| G-01 | **No `regenerate_meals` branch** in the Switch | 🔴 bug | Regenerate in the UI never completes; after 10 s the app "recovers" and the meals stay unchanged. _Re-checked 2026-12-10 (owner remembered it working): the Switch has exactly 2 rules (`generate_menu`, `generate_shopping`) and no fallback output, re-pulled from the live instance with no drift. The instance keeps no execution history, so older behavior can't be confirmed. It may have worked with the mock or an earlier version._ | N-05 |
+| G-01 | ✅ _N-05_. **No `regenerate_meals` branch** in the Switch | 🔴 bug | Regenerate in the UI never completes; after 10 s the app "recovers" and the meals stay unchanged. _Re-checked 2026-12-10 (owner remembered it working): the Switch has exactly 2 rules (`generate_menu`, `generate_shopping`) and no fallback output, re-pulled from the live instance with no drift. The instance keeps no execution history, so older behavior can't be confirmed. It may have worked with the mock or an earlier version._ | N-05 |
 | G-02 | ✅ _N-04_. Job status nodes filter **`menu_id`**, not `id = job_id` ("Generation running", "Generation done") | 🔴 bug | Every job of that menu (old `done`/`error` ones too) is flipped to running/done. Audit trail corrupted | N-04 |
 | G-03 | ✅ _N-04_. "Generation running" returns *all* job rows of the menu → the Gemini node runs **once per row**, and its prompt reads `$json.request` of an arbitrary (possibly **old**) job | 🔴 bug | N LLM calls per click (cost), and names may target stale `empty` slots | N-04, N-05 |
 | G-04 | ✅ _Fixed by N-03_. Webhook **unauthenticated** (no `x-webhook-secret` check), **no payload validation**, `responseMode=lastNode` | 🟠 contract | Anyone on the network can trigger writes. Postman contract fails (400/401 bodies, < 2 s) | N-03 |
@@ -56,7 +60,7 @@ Every successful child run ends on a node with ≥1 item, so `Mark job done` alw
 | G-06 | `sort_order = $runIndex` → always 0. No category ordering | 🟡 | Order depends on insertion. Manual items not renumbered | N-06 |
 | G-07 | `shopping_list_id = $('Merge').all()[1].json.id` depends on Merge input order | 🟡 fragile | Breaks silently if inputs swap or the list doesn't exist yet | N-06 |
 | G-08 | No recipe cache: never reads/writes `recipes` / `recipe_ingredients`, never sets `menu_meals.recipe_id`. Ignores `meals[].recipe_id` | 🟡 spec | Favorites never get ingredients. Every shopping run pays for an LLM call. Diverges from the mock | N-06, F-03 |
-| G-09 | "Update empty meals" doesn't guard `source='empty'` and doesn't clear `regenerate_note` | 🟡 | A slot filled by the user mid-run could be overwritten (rule 4 in AGENTS.md) | N-05 |
+| G-09 | ✅ _N-05_. "Update empty meals" doesn't guard `source='empty'` and doesn't clear `regenerate_note` | 🟡 | A slot filled by the user mid-run could be overwritten (rule 4 in AGENTS.md) | N-05 |
 | G-10 | ✅ _N-04_ (error output → job error; Gemini retry 3×). No error path: no Error Trigger / `settings.errorWorkflow`; LLM output parsed with bare `JSON.parse(parts[0].text)` | 🟠 | Malformed LLM JSON → job stuck `running` until the UI's 10 s recovery; job never marked `error` | N-04 |
 | G-11 | ✅ _N-04_. Status/done nodes run once **per item** (Menu reviewing, Shopping list ready, Generation done1) | ⚪ waste | Redundant DB writes. Use "Execute Once" | N-04 |
 | G-12 | Names/ingredients generated in **Polish**; the mock catalog is English | ⚪ product | Intended (D-08). Ingredient dedupe and `used_for` must use the same language as `display_name` | D-08 |
@@ -141,7 +145,7 @@ Per meal (`meals[]`, name = `display_name`):
 - [x] **N-02** Gap analysis: see table above (G-01…G-13).
 - [x] **N-03** (fixes G-04) Front door to spec: header auth, validation branch with the exact 400/401 bodies, immediate `{ok:true}`. Postman suite green against n8n (`n8n/README.md` → Testing). _Done 2026-12-10 ([log](log/2026-12-10-N-03-front-door.md)), D-09._
 - [x] **N-04** (fixes G-02, G-03, G-10, G-11) _Done 2026-12-10 ([log](log/2026-12-10-N-04-job-lifecycle.md)), D-10._ Job lifecycle by `job_id` + Error Trigger workflow (running/done/error + recovery writes). Also: skip result writes when the job is no longer `running` (late-write guard, see N-R2). Keep the mock's `processN8nJob` in parity.
-- [ ] **N-05** (fixes G-01, G-09) generate_menu / regenerate_meals with LLM (names only, JSON output, dedupe, diet tags, note).
+- [x] **N-05** (fixes G-01, G-09) _Done 2026-12-10 ([log](log/2026-12-10-N-05-menu-names.md))._ generate_menu / regenerate_meals with LLM (names only, JSON output, dedupe, diet tags, note).
 - [ ] **N-06** (fixes G-05…G-08) generate_shopping: cache-hit vs miss, per-portion ingredients, aggregation, `used_for`, sort order, manual items preserved.
 - [ ] **N-07** Parity test: same payload through mock and n8n → compare table rows (script or Postman Supabase folder).
 - [ ] **N-08** Optional: split into sub-workflows per action (Execute Workflow node) to keep each JSON file reviewable. _Partly done by N-04: parent (contract + lifecycle) / child (actions). A per-action split is still open._
