@@ -69,8 +69,9 @@ Rules:
 - **Node ids/positions:** keep existing node `id`s stable. New nodes need a UUID `id`, a `position`, and a `typeVersion` this n8n version supports. `n8n-mcp` (`get_node`, `validate_workflow`) knows the schemas.
 - **Connections** are keyed by node **name**. A rename must update `connections` and expressions (`$('Old name')`).
 - **Code nodes** run in the external `runners` container. Plain JS, no npm imports.
+- **Two workflows** (D-10): `MeelPrep - Generate menu` (webhook, contract, job lifecycle) calls `MeelPrep - Process job` (actions) by id. n8n 2.x only publishes a parent whose sub-workflows are published, so push + activate the child first. The child reads the payload from the job row (`$json.request`).
 - **Webhook path** of the live workflow is `d20355ba-61ae-44da-bdec-22c0bee6a605`. Keep it, or the app's `N8N_WEBHOOK_URL` breaks.
-- **Destructive tests** (deleting/replacing rows): use the local Supabase (`pnpm db:start`) through a second credential pointing at `http://host.docker.internal:55421`. The default credential writes to the **cloud** database (real data).
+- **Destructive tests** (deleting/replacing rows): use the local Supabase (`pnpm db:start`). The instance has a credential **"Supabase local (dev)"** (`http://host.docker.internal:55421`, local CLI demo key) for throwaway test copies of the workflows with their own webhook path (see logs N-03/N-04; tooling: N-10). The default credential writes to the **cloud** database (real data).
 
 ### n8n-mcp vs `pnpm n8n`
 

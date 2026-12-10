@@ -78,3 +78,12 @@ meelprep/
 - Chosen over n8n Header Auth (it answers with its own 403 body, which breaks the contract) and over a DB row (an extra round-trip, and the secret would sit in the cloud DB). n8n Variables need a paid license.
 - Accepted trade-off: anyone who can edit workflows can read the n8n container's env vars. The encryption key isn't among them (it lives in the volume's config file). The instance is local and single-user.
 - Same PR: `N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT='0'` keeps the Code-node runner warm, so the front door answers within the < 2 s contract (N-R8).
+
+## D-10 n8n job lifecycle: parent/child workflows, app owns recovery (2026-12-10)
+
+- **MeelPrep - Generate menu** (parent) = HTTP contract + job lifecycle: front door → `running` → Execute Workflow → `done` | `error`. **MeelPrep - Process job** (child) = action logic. A failure anywhere in the child lands on one error output. No Error Trigger workflow needed (it would need an n8n API credential to read the failed execution's input).
+- Job transitions out of `running` happen **only while the job is still `running`** (`WHERE status='running'`), in n8n and in the mock. A job the app already failed as stale stays failed.
+- Results are written only after a late-write guard (job still `running`).
+- **Recovery of the menu is owned by the app** (`reconcileWaitingMenu`, R-05). n8n only records the job outcome. Duplicating `recoverWaitingMenu` in n8n would mean two implementations to keep in sync.
+- The child reads the payload from the job row (`generation_jobs.request`), the DB source of truth, not from the HTTP body.
+- _Update 2026-12-10 (N-04):_ products now use `gemini-3-flash-preview` too. `gemini-3.1-flash-lite` answered 503 on every call over ~15 min of testing (3 retries each). Switch back by editing `Generate products` → `modelId` if it recovers and cost matters.

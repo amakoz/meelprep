@@ -11,6 +11,7 @@ import {
   getMenuMeals,
   getMenuSnapshot,
   getRecipeIngredients,
+  getJobStatus,
   setJobStatus,
   setMenuStatus,
   upsertShoppingListForMenu,
@@ -32,6 +33,9 @@ export async function processN8nJob(payload: N8nPayload) {
     if (process.env.MOCK_N8N_FAIL === "1") {
       throw new Error("Mock n8n failure (MOCK_N8N_FAIL=1)");
     }
+    // Late-write guard (parity with n8n, N-04): the app may have failed this
+    // job as stale while we were "thinking". Then write nothing.
+    if ((await getJobStatus(payload.job_id)) !== "running") return;
     if (payload.action === "generate_menu") {
       await handleGenerateMenu(payload);
     } else if (payload.action === "regenerate_meals") {
@@ -39,10 +43,10 @@ export async function processN8nJob(payload: N8nPayload) {
     } else {
       await handleShopping(payload);
     }
-    await setJobStatus(payload.job_id, "done");
+    await setJobStatus(payload.job_id, "done", undefined, "running");
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown job error";
-    await setJobStatus(payload.job_id, "error", message);
+    await setJobStatus(payload.job_id, "error", message, "running");
     throw error;
   }
 }

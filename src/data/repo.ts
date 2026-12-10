@@ -811,15 +811,33 @@ export async function getLatestJob(menuId: string): Promise<GenerationJob | null
   return data ? toGenerationJob(data) : null;
 }
 
+export async function getJobStatus(jobId: string): Promise<GenerationJob["status"] | null> {
+  const client = sb();
+  if (!client) return getMemoryStore().jobs.get(jobId)?.status ?? null;
+  const { data, error } = await client
+    .from("generation_jobs")
+    .select("status")
+    .eq("id", jobId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.status ?? null;
+}
+
+/**
+ * @param onlyIf apply only while the job still has this status (e.g. finish a
+ *   job as done/error only if it is still "running", like the n8n workflow).
+ */
 export async function setJobStatus(
   jobId: string,
   status: "queued" | "running" | "done" | "error",
   errorMessage?: string,
+  onlyIf?: GenerationJob["status"],
 ) {
   const client = sb();
   if (!client) {
     const current = getMemoryStore().jobs.get(jobId);
     if (!current) return;
+    if (onlyIf && current.status !== onlyIf) return;
     getMemoryStore().jobs.set(jobId, {
       ...current,
       status,
@@ -828,10 +846,12 @@ export async function setJobStatus(
     });
     return;
   }
-  const { error } = await client
+  let query = client
     .from("generation_jobs")
     .update({ status, error: errorMessage ?? null })
     .eq("id", jobId);
+  if (onlyIf) query = query.eq("status", onlyIf);
+  const { error } = await query;
   if (error) throw new Error(error.message);
 }
 
