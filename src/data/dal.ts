@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { DEMO_USER_ID } from "@/lib/constants";
-import { normalizeMealsPerSlot } from "@/lib/menu-utils";
+import { isBusy, normalizeMealsPerSlot } from "@/lib/menu-utils";
 import { emitN8nJob } from "@/lib/n8n/client";
 import type {
   GenerateMenuPayload,
@@ -16,6 +16,7 @@ import {
   createJob,
   getMenuMeals,
   getMenuSnapshot,
+  getLatestJob,
   getPlannerDTO as loadPlanner,
   markShoppingGenerating,
   recoverWaitingMenu,
@@ -54,6 +55,49 @@ async function emitOrRecover(
 
 export async function recoverFromWaitingJob(menuId: string) {
   await recoverWaitingMenu(menuId);
+}
+
+function msFromEnv(name: string, fallback: number) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/** A queued/running job with no update for this long is treated as lost. */
+const JOB_STALE_MS = msFromEnv("JOB_STALE_MS", 120_000);
+/** A finished job whose writer left the menu busy gets this long to settle. */
+const JOB_SETTLE_MS = 15_000;
+
+/**
+ * Job-aware waiting (R-05). Called by the client poll while a menu is busy.
+ * Recovers the menu only when its latest job failed, went stale, or finished
+ * without releasing the menu. A slow but alive job is left alone.
+ */
+export async function reconcileWaitingMenu(menuId: string) {
+  const planner = await loadPlanner(DEMO_USER_ID, menuId);
+  if (!isBusy(planner)) return planner;
+
+  const job = planner.latestJob ?? (await getLatestJob(menuId));
+  const age = job ? Date.now() - new Date(job.updatedAt).getTime() : Infinity;
+  let recover = false;
+
+  if (!job) {
+    recover = true; // busy without any job: nothing will ever release it
+  } else if (job.status === "error") {
+    recover = true;
+  } else if (job.status === "done") {
+    recover = age > JOB_SETTLE_MS;
+  } else if (age > JOB_STALE_MS) {
+    await setJobStatus(
+      job.id,
+      "error",
+      `No progress from the workflow for ${Math.round(JOB_STALE_MS / 1000)} s. Try again.`,
+    );
+    recover = true;
+  }
+
+  if (!recover) return planner;
+  await recoverWaitingMenu(menuId);
+  return loadPlanner(DEMO_USER_ID, menuId);
 }
 
 export async function persistSettingsAndResize(input: {

@@ -139,6 +139,7 @@ Fill `.env.local` (see [`.env.example`](.env.example)):
 | `N8N_WEBHOOK_URL`                      | Default: this app’s `/api/mock-n8n`                |
 | `N8N_WEBHOOK_SECRET`                   | Sent as `x-webhook-secret`. Mock default `dev-webhook-secret`. Live n8n requires it to equal `MEELPREP_WEBHOOK_SECRET` in `n8n/stack/.env` |
 | `DEMO_USER_ID`                         | Must match the seeded profile                      |
+| `JOB_STALE_MS`                         | Optional; when a silent job counts as lost (default 2 min) |
 
 Database: either run a local Supabase (`pnpm db:start`, which applies every migration in `supabase/migrations/`, then copy the URL and keys from `pnpm db:status`), or apply the migrations to a cloud project with `pnpm exec supabase link --project-ref <ref>` + `pnpm exec supabase db push --remote` (Supabase CLI 3 targets the **local** stack unless you pass `--remote`). Details: [`docs/ai/supabase.md`](docs/ai/supabase.md).
 

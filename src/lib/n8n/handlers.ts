@@ -25,6 +25,13 @@ export async function processN8nJob(payload: N8nPayload) {
   await delay(700);
 
   try {
+    // Dev/test knobs for the local mock only (R-05): simulate a slow LLM run
+    // or a failing workflow.
+    const extraDelay = Number(process.env.MOCK_N8N_DELAY_MS);
+    if (Number.isFinite(extraDelay) && extraDelay > 0) await delay(extraDelay);
+    if (process.env.MOCK_N8N_FAIL === "1") {
+      throw new Error("Mock n8n failure (MOCK_N8N_FAIL=1)");
+    }
     if (payload.action === "generate_menu") {
       await handleGenerateMenu(payload);
     } else if (payload.action === "regenerate_meals") {

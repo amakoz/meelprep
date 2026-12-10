@@ -43,7 +43,7 @@ Import graph oddity: `repo.ts` and `memory-store.ts` import `lib/n8n/catalog.ts`
 | `src/lib/supabase/server.ts` | 56 | `createServerSupabase` (**unused**), `createAdminSupabase`, `createWriteSupabase` (= admin if service key, else publishable) |
 | `src/lib/supabase/client.ts` | 13 | Browser client for Realtime |
 | `src/lib/supabase/database.types.ts` | ~370 | **Generated** by `pnpm db:types` from the local stack. Never edit by hand |
-| `src/components/planner/PlannerApp.tsx` | 424 | All client state: data, selection, note, picker, error; 350 ms settings debounce; polling 900 ms + Realtime; 10 s `JOB_TIMEOUT_MS` → `recoverWaitingAction`. Lint errors at 64–71 |
+| `src/components/planner/PlannerApp.tsx` | 424 | All client state: data, selection, note, picker, error; 350 ms settings debounce; polling 900 ms + Realtime. While busy, polls `pollPlannerAction` → server `reconcileWaitingMenu` (R-05). Effect callbacks via `useEffectEvent` |
 | `AiPanel.tsx` 138 · `DayBoard.tsx` 72 · `MealSlot.tsx` 136 · `FavoritesPicker.tsx` 128 · `ReviewBar.tsx` 60 · `ShoppingPanel.tsx` 152 · `HistoryPanel.tsx` 53 · `Icons.tsx` 91 | | Presentational. Callbacks wired in PlannerApp |
 
 ## repo.ts function inventory (grouped)

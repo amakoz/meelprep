@@ -22,6 +22,7 @@ import { createWriteSupabase } from "@/lib/supabase/server";
 import type {
   DietTag,
   FavoriteRecipe,
+  GenerationJob,
   IngredientCategory,
   JobType,
   MealSlot,
@@ -582,12 +583,13 @@ export async function getPlannerDTO(
 ): Promise<PlannerDTO> {
   const requested = menuId ? await getMenuRow(menuId, userId) : null;
   const menu = requested ? toMenu(requested) : await ensureDraftMenu(userId);
-  const [dietTags, favorites, meals, shoppingList, history] = await Promise.all([
+  const [dietTags, favorites, meals, shoppingList, history, latestJob] = await Promise.all([
     getDietTags(),
     getFavorites(userId),
     getMenuMeals(menu.id, userId),
     getShoppingList(menu.id),
     listMenuHistory(userId),
+    getLatestJob(menu.id),
   ]);
   return {
     usingSupabase: Boolean(sb()),
@@ -597,6 +599,7 @@ export async function getPlannerDTO(
     meals,
     shoppingList,
     history,
+    latestJob,
   };
 }
 
@@ -755,6 +758,8 @@ export async function createJob(input: {
       status: "queued",
       request: input.request,
       error: null,
+      created_at: nowIso(),
+      updated_at: nowIso(),
     });
     return id;
   }
@@ -767,6 +772,43 @@ export async function createJob(input: {
   });
   if (error) throw new Error(error.message);
   return id;
+}
+
+function toGenerationJob(row: {
+  id: string;
+  type: JobType;
+  status: GenerationJob["status"];
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+}): GenerationJob {
+  return {
+    id: row.id,
+    type: row.type,
+    status: row.status,
+    error: row.error,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function getLatestJob(menuId: string): Promise<GenerationJob | null> {
+  const client = sb();
+  if (!client) {
+    const jobs = [...getMemoryStore().jobs.values()]
+      .filter((job) => job.menu_id === menuId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return jobs[0] ? toGenerationJob(jobs[0]) : null;
+  }
+  const { data, error } = await client
+    .from("generation_jobs")
+    .select("id, type, status, error, created_at, updated_at")
+    .eq("menu_id", menuId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toGenerationJob(data) : null;
 }
 
 export async function setJobStatus(
@@ -782,6 +824,7 @@ export async function setJobStatus(
       ...current,
       status,
       error: errorMessage ?? null,
+      updated_at: nowIso(),
     });
     return;
   }

@@ -115,7 +115,7 @@ Per meal (`meals[]`, name = `display_name`):
 | Id | Issue | Impact |
 | --- | --- | --- |
 | N-R1 | `docs/ai/n8n.md` and README say "Respond when last node finishes". The Postman contract needs `{ok:true}` in < 2 s | ✅ Resolved by N-03: Respond-to-Webhook nodes answer before processing; docs fixed |
-| N-R2 | UI gives up after **10 s** (`JOB_TIMEOUT_MS`) and calls `recoverWaitingMenu`. Real LLM runs can exceed that, so the UI resets the menu while n8n is still writing and later writes land on a "recovered" menu | Must be fixed before a real LLM goes live: R-05 |
+| N-R2 | UI gives up after **10 s** (`JOB_TIMEOUT_MS`) and calls `recoverWaitingMenu`. Real LLM runs can exceed that, so the UI resets the menu while n8n is still writing and later writes land on a "recovered" menu | ✅ Mitigated by R-05 (2026-12-10): job-aware waiting with a 2 min stale limit. Remaining: a job that outlives the stale limit still writes late (observed with the mock) → N-04 must re-check `generation_jobs.status = 'running'` before writing results |
 | N-R3 | Service-role key lives in an n8n credential and has full DB access | Acceptable for local. Long term, write through RPC functions (R-06) |
 | N-R4 | `recipes` name uniqueness is global. LLM name variants ("Greek Salad" vs "Greek salad") are handled by `lower()`, but "Greek salad with feta" creates a new recipe | Embedding cache (F-03) |
 | N-R5 | n8n in Docker can't reach `localhost` services on the host | Use `host.docker.internal`. The cloud Supabase URL works as-is |
@@ -128,7 +128,7 @@ Per meal (`meals[]`, name = `display_name`):
 - [x] **N-01** Export current state into the repo: done 2026-12-10 (human export, API key set; see log 2026-12-10-foundation).
 - [x] **N-02** Gap analysis: see table above (G-01…G-13).
 - [x] **N-03** (fixes G-04) Front door to spec: header auth, validation branch with the exact 400/401 bodies, immediate `{ok:true}`. Postman suite green against n8n (`n8n/README.md` → Testing). _Done 2026-12-10 ([log](log/2026-12-10-N-03-front-door.md)), D-09._
-- [ ] **N-04** (fixes G-02, G-03, G-10, G-11) Job lifecycle by `job_id` + Error Trigger workflow (running/done/error + recovery writes).
+- [ ] **N-04** (fixes G-02, G-03, G-10, G-11) Job lifecycle by `job_id` + Error Trigger workflow (running/done/error + recovery writes). Also: skip result writes when the job is no longer `running` (late-write guard, see N-R2). Keep the mock's `processN8nJob` in parity.
 - [ ] **N-05** (fixes G-01, G-09) generate_menu / regenerate_meals with LLM (names only, JSON output, dedupe, diet tags, note).
 - [ ] **N-06** (fixes G-05…G-08) generate_shopping: cache-hit vs miss, per-portion ingredients, aggregation, `used_for`, sort order, manual items preserved.
 - [ ] **N-07** Parity test: same payload through mock and n8n → compare table rows (script or Postman Supabase folder).

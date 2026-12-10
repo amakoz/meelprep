@@ -2,7 +2,7 @@ import {
   DEFAULT_MEALS_PER_SLOT,
   MEAL_SLOTS,
 } from "@/lib/constants";
-import type { MealSlot, MealsPerSlot, MenuStatus } from "@/lib/types";
+import type { MealSlot, MealsPerSlot, MenuStatus, PlannerDTO } from "@/lib/types";
 
 export function clampCount(value: number) {
   if (!Number.isFinite(value)) return 1;
@@ -78,4 +78,13 @@ export function isPlanningLocked(status: MenuStatus) {
 
 export function isBoardFilled(meals: { source: string }[]) {
   return meals.length > 0 && meals.every((meal) => meal.source !== "empty");
+}
+
+/** True while a generation job is expected to change this menu. */
+export function isBusy(data: Pick<PlannerDTO, "menu" | "meals" | "shoppingList">) {
+  return (
+    data.menu.status === "generating" ||
+    data.meals.some((meal) => meal.status === "regenerating") ||
+    data.shoppingList?.status === "generating"
+  );
 }
