@@ -1,12 +1,41 @@
 {
   "active": true,
   "connections": {
-    "Create a row": {
+    "Any misses?": {
       "main": [
         [
           {
             "index": 0,
-            "node": "Shopping list ready",
+            "node": "Generate ingredients",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "Build shopping write",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Build shopping write": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Write shopping list",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Generate ingredients": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Build shopping write",
             "type": "main"
           }
         ]
@@ -18,39 +47,6 @@
           {
             "index": 0,
             "node": "Menu guard: load job",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Generate products": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Merge",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Get a shopping list": {
-      "main": [
-        [
-          {
-            "index": 1,
-            "node": "Merge",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Get ingredients": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Create a row",
             "type": "main"
           }
         ]
@@ -96,17 +92,6 @@
         ]
       ]
     },
-    "Merge": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Shopping guard: load job",
-            "type": "main"
-          }
-        ]
-      ]
-    },
     "Pick regenerated names": {
       "main": [
         [
@@ -124,6 +109,17 @@
           {
             "index": 0,
             "node": "Update empty meals",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Plan shopping": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Any misses?",
             "type": "main"
           }
         ]
@@ -169,23 +165,12 @@
         ]
       ]
     },
-    "Shopping guard: load job": {
+    "Shopping written?": {
       "main": [
         [
           {
             "index": 0,
-            "node": "Shopping guard: still running?",
-            "type": "main"
-          }
-        ]
-      ]
-    },
-    "Shopping guard: still running?": {
-      "main": [
-        [
-          {
-            "index": 0,
-            "node": "Get ingredients",
+            "node": "Shopping list written",
             "type": "main"
           }
         ],
@@ -210,12 +195,7 @@
         [
           {
             "index": 0,
-            "node": "Generate products",
-            "type": "main"
-          },
-          {
-            "index": 0,
-            "node": "Get a shopping list",
+            "node": "Plan shopping",
             "type": "main"
           }
         ],
@@ -256,65 +236,107 @@
           }
         ]
       ]
+    },
+    "Write shopping list": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Shopping written?",
+            "type": "main"
+          }
+        ]
+      ]
     }
   },
   "id": "2EWEFXQcOgW2uQxg",
   "name": "MeelPrep - Process job",
   "nodes": [
     {
+      "id": "d8c6ba60-2023-4d54-ad0c-1c309ff0b57d",
+      "name": "Any misses?",
+      "notes": "Only meals without stored ingredients go to the LLM.",
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "97100f71-0a72-4c08-9b3b-a58862e35393",
+              "leftValue": "={{ $json.misses.length }}",
+              "operator": {
+                "operation": "gt",
+                "type": "number"
+              },
+              "rightValue": 0
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "position": [
+        64,
+        576
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2
+    },
+    {
+      "id": "cadc09ff-5707-43fa-ba32-20b1ac317880",
+      "name": "Build shopping write",
+      "notes": "Why Code: parses the LLM JSON, maps ingredients to meals by id, normalizes units/categories, and throws when a meal got none (job error instead of a silently short list).",
+      "parameters": {
+        "jsCode": "const plan = $('Plan shopping').first().json;\nconst meals = Array.isArray(plan.meals) ? plan.meals : [];\nconst misses = Array.isArray(plan.misses) ? plan.misses : [];\nconst CATEGORIES = [\"produce\", \"dairy\", \"meat\", \"bakery\", \"pantry\", \"frozen\", \"spices\", \"other\"];\nconst UNIT_ALIASES = { gram: \"g\", gramy: \"g\", gr: \"g\", szt: \"pcs\", \"szt.\": \"pcs\", sztuka: \"pcs\", sztuki: \"pcs\", pc: \"pcs\", piece: \"pcs\", pieces: \"pcs\", mililitr: \"ml\" };\nconst SCALED = { kg: [\"g\", 1000], l: [\"ml\", 1000] };\nconst clean = (raw) => {\n  if (!raw || typeof raw !== \"object\") return null;\n  const name = String(raw.name ?? \"\").trim().replace(/\\s+/g, \" \").toLowerCase().slice(0, 80);\n  let quantity = Number(String(raw.quantity ?? \"\").replace(\",\", \".\"));\n  let unit = String(raw.unit ?? \"\").trim().toLowerCase();\n  unit = UNIT_ALIASES[unit] ?? unit;\n  if (SCALED[unit]) { quantity *= SCALED[unit][1]; unit = SCALED[unit][0]; }\n  if (!name || !Number.isFinite(quantity) || quantity <= 0) return null;\n  const category = CATEGORIES.includes(raw.category) ? raw.category : \"other\";\n  return { name, quantity: Math.round(quantity * 1000) / 1000, unit: unit || \"pcs\", category };\n};\nconst generated = new Map();\nif (misses.length > 0) {\n  const src = $('Generate ingredients').first().json;\n  const text = String(src.content?.parts?.[0]?.text ?? \"\").replace(/^\\s*```(?:json)?|```\\s*$/g, \"\");\n  let parsed;\n  try { parsed = JSON.parse(text); } catch { throw new Error(\"The model did not return valid JSON\"); }\n  const rows = Array.isArray(parsed?.meals) ? parsed.meals : [];\n  const empty = [];\n  misses.forEach((miss, i) => {\n    const row = rows.find((r) => r?.menu_meal_id === miss.menu_meal_id) ?? (rows.length === misses.length ? rows[i] : undefined);\n    const ingredients = (Array.isArray(row?.ingredients) ? row.ingredients : []).map(clean).filter(Boolean);\n    if (ingredients.length === 0) empty.push(miss.display_name);\n    generated.set(miss.menu_meal_id, ingredients);\n  });\n  if (empty.length > 0) throw new Error(`The model returned no ingredients for: ${empty.join(\", \")}`);\n}\nreturn [{\n  json: {\n    meals: meals.map((m) => m.cached\n      ? { menu_meal_id: m.menu_meal_id, display_name: m.display_name, recipe_id: m.recipe_id }\n      : { menu_meal_id: m.menu_meal_id, display_name: m.display_name, recipe_id: null, ingredients: generated.get(m.menu_meal_id) ?? [] }),\n  },\n}];"
+      },
+      "position": [
+        512,
+        576
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
       "credentials": {
-        "supabaseApi": {
-          "id": "Wtq77mx7Tyk9cmL2",
-          "name": "Supabase account"
+        "googlePalmApi": {
+          "id": "D5o107IRMtFX2cZP",
+          "name": "Google Gemini(PaLM) Api account"
         }
       },
-      "id": "a1e77038-ac76-4db3-a813-96c4580c9f3e",
-      "name": "Create a row",
+      "executeOnce": true,
+      "id": "04318e9e-9927-4759-995c-2dabe9ef3383",
+      "maxTries": 3,
+      "name": "Generate ingredients",
+      "notes": "N-06: ONE portion per meal (D-02); the RPC multiplies by menus.portions.",
       "parameters": {
-        "fieldsUi": {
-          "fieldValues": [
+        "builtInTools": {},
+        "jsonOutput": true,
+        "messages": {
+          "values": [
             {
-              "fieldId": "shopping_list_id",
-              "fieldValue": "={{ $('Merge').all()[1].json.id}}"
-            },
-            {
-              "fieldId": "name",
-              "fieldValue": "={{ $json.name }}"
-            },
-            {
-              "fieldId": "quantity",
-              "fieldValue": "={{ $json.quantity }}"
-            },
-            {
-              "fieldId": "unit",
-              "fieldValue": "={{ $json.unit }}"
-            },
-            {
-              "fieldId": "category",
-              "fieldValue": "={{ $json.category }}"
-            },
-            {
-              "fieldId": "is_manual",
-              "fieldValue": "false"
-            },
-            {
-              "fieldId": "sort_order",
-              "fieldValue": "={{ $runIndex }}"
-            },
-            {
-              "fieldId": "used_for",
-              "fieldValue": "={{ $json.used_for }}"
+              "content": "=You list grocery ingredients for home-cooked meals. Reply with JSON only, no prose.\nMeals: {{ JSON.stringify($json.misses) }}\nFor every meal list the ingredients needed to cook ONE portion (one person). Quantities are for one portion only, never for the whole household.\nEach ingredient: name = basic product name in Polish, lowercase, singular, without preparation or brand (\"cebula\", not \"posiekana cebula\"); quantity = number > 0; unit = one of \"g\", \"ml\", \"pcs\" (pcs for countable items such as eggs, onions, bread rolls); category = one of produce, dairy, meat, bakery, pantry, frozen, spices, other.\nUse the same name for the same product in every meal. List each product once per meal. Skip water and salt.\nOutput exactly: {\"meals\":[{\"menu_meal_id\":\"…\",\"ingredients\":[{\"name\":\"cebula\",\"quantity\":0.5,\"unit\":\"pcs\",\"category\":\"produce\"}]}]}"
             }
           ]
         },
-        "tableId": "shopping_list_items"
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "options": {}
       },
       "position": [
-        1088,
-        576
+        288,
+        480
       ],
-      "type": "n8n-nodes-base.supabase",
-      "typeVersion": 1
+      "retryOnFail": true,
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "waitBetweenTries": 2000
     },
     {
       "credentials": {
@@ -353,86 +375,6 @@
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
       "waitBetweenTries": 2000
-    },
-    {
-      "credentials": {
-        "googlePalmApi": {
-          "id": "D5o107IRMtFX2cZP",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      },
-      "executeOnce": true,
-      "id": "1e0caa83-5361-4446-aaa1-2f1c80eabadf",
-      "maxTries": 3,
-      "name": "Generate products",
-      "parameters": {
-        "builtInTools": {},
-        "jsonOutput": true,
-        "messages": {
-          "values": [
-            {
-              "content": "=Propose ingredients for {{ JSON.stringify($json.request.meals) }}. Scale to total grocery qty for {{ $json.request.portions }} people. category must be one of: produce, dairy, meat, bakery, pantry, frozen, spices, other. Merge duplicate name + unit (sum quantities). Skip inserting recipes / recipe_ingredients for now. Return should be PL language\n\nExpected output:\n{\n  \"items\": [\n    { \"name\": \"chicken breast\", \"quantity\": 800, \"unit\": \"g\", \"category\": \"meat\", \"used_for\": [\"Greek salad\"] },\n    { \"name\": \"rice\", \"quantity\": 400, \"unit\": \"g\", \"category\": \"pantry\", \"used_for\": [\"Greek salad\", \"Chicken with vegetables\"] }\n  ]\n}"
-            }
-          ]
-        },
-        "modelId": {
-          "__rl": true,
-          "cachedResultName": "models/gemini-3-flash-preview",
-          "mode": "list",
-          "value": "models/gemini-3-flash-preview"
-        },
-        "options": {}
-      },
-      "position": [
-        -160,
-        480
-      ],
-      "retryOnFail": true,
-      "type": "@n8n/n8n-nodes-langchain.googleGemini",
-      "typeVersion": 1.2,
-      "waitBetweenTries": 2000
-    },
-    {
-      "credentials": {
-        "supabaseApi": {
-          "id": "Wtq77mx7Tyk9cmL2",
-          "name": "Supabase account"
-        }
-      },
-      "executeOnce": true,
-      "id": "fe0f4b03-4a56-4f38-ba25-7c4b02cd37da",
-      "name": "Get a shopping list",
-      "parameters": {
-        "filters": {
-          "conditions": [
-            {
-              "keyName": "menu_id",
-              "keyValue": "={{ $('Job input').first().json.request.menu_id }}"
-            }
-          ]
-        },
-        "operation": "get",
-        "tableId": "shopping_lists"
-      },
-      "position": [
-        -96,
-        672
-      ],
-      "type": "n8n-nodes-base.supabase",
-      "typeVersion": 1
-    },
-    {
-      "id": "cd9f2b93-4b98-409e-8e65-4d1bc1969d98",
-      "name": "Get ingredients",
-      "parameters": {
-        "jsCode": "return JSON.parse($('Generate products').first().json.content.parts[0].text)['items']"
-      },
-      "position": [
-        864,
-        576
-      ],
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2
     },
     {
       "id": "2dd3b992-56cc-484f-9fbe-e88ba9b28edf",
@@ -601,17 +543,6 @@
       "typeVersion": 1
     },
     {
-      "id": "87dab36d-4629-4424-ad2c-a628cf947987",
-      "name": "Merge",
-      "parameters": {},
-      "position": [
-        256,
-        576
-      ],
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3.2
-    },
-    {
       "id": "f0369b40-237c-4596-a7b6-d0b22fbc8398",
       "name": "No route yet",
       "notes": "Unknown actions (none expected after N-05; the front door validates actions).",
@@ -650,6 +581,34 @@
       ],
       "type": "n8n-nodes-base.code",
       "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "9e560a00-bca3-425f-82ac-08aee85be3ca",
+      "name": "Plan shopping",
+      "notes": "N-06: cache hits = recipes with stored ingredients and the same name (supabase/migrations/*_n06_shopping_rpcs.sql). Returns {meals, misses}.",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "jsonBody": "={{ JSON.stringify({ p_meals: $json.request.meals }) }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://afjhnfulkjbfjltsptul.supabase.co/rest/v1/rpc/mp_shopping_plan"
+      },
+      "position": [
+        -160,
+        576
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
     },
     {
       "alwaysOutputData": true,
@@ -754,106 +713,50 @@
       "waitBetweenTries": 2000
     },
     {
-      "alwaysOutputData": true,
-      "credentials": {
-        "supabaseApi": {
-          "id": "Wtq77mx7Tyk9cmL2",
-          "name": "Supabase account"
-        }
-      },
-      "executeOnce": true,
-      "id": "c6f93d97-7c8d-45dd-b50f-f32a508c7753",
-      "name": "Shopping guard: load job",
-      "parameters": {
-        "filters": {
-          "conditions": [
-            {
-              "keyName": "id",
-              "keyValue": "={{ $('Job input').first().json.id }}"
-            }
-          ]
-        },
-        "operation": "get",
-        "tableId": "generation_jobs"
-      },
+      "id": "9c808e5b-c5c8-4dc0-b56e-157b604408b5",
+      "name": "Shopping list written",
+      "parameters": {},
       "position": [
-        416,
+        1184,
         576
       ],
-      "type": "n8n-nodes-base.supabase",
+      "type": "n8n-nodes-base.noOp",
       "typeVersion": 1
     },
     {
-      "id": "005cd26d-4ccb-4e89-ada7-5fe28016b2e1",
-      "name": "Shopping guard: still running?",
-      "notes": "Late-write guard (N-04): the app may have failed this job (stale) while the LLM was working. Then write nothing.",
+      "id": "b29a1d9c-4df8-42bb-821c-1a9f23e7c7db",
+      "name": "Shopping written?",
+      "notes": "written=false: the job is no longer running (late-write guard in the RPC).",
       "parameters": {
         "conditions": {
           "combinator": "and",
           "conditions": [
             {
-              "id": "01db10ae-5319-4bf9-8578-82661cbc35eb",
-              "leftValue": "={{ $json.status }}",
+              "id": "866d8ee0-6972-4b2d-80bc-eb461aa53fc8",
+              "leftValue": "={{ $json.written }}",
               "operator": {
-                "operation": "equals",
-                "type": "string"
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
               },
-              "rightValue": "running"
+              "rightValue": ""
             }
           ],
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose",
+            "typeValidation": "strict",
             "version": 2
           }
         },
         "options": {}
       },
       "position": [
-        640,
+        960,
         576
       ],
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2
-    },
-    {
-      "credentials": {
-        "supabaseApi": {
-          "id": "Wtq77mx7Tyk9cmL2",
-          "name": "Supabase account"
-        }
-      },
-      "executeOnce": true,
-      "id": "17185d25-5dad-4713-bd4d-7fef87a38447",
-      "name": "Shopping list ready",
-      "parameters": {
-        "fieldsUi": {
-          "fieldValues": [
-            {
-              "fieldId": "status",
-              "fieldValue": "ready"
-            }
-          ]
-        },
-        "filters": {
-          "conditions": [
-            {
-              "condition": "eq",
-              "keyName": "id",
-              "keyValue": "={{ $json.shopping_list_id }}"
-            }
-          ]
-        },
-        "operation": "update",
-        "tableId": "shopping_lists"
-      },
-      "position": [
-        1312,
-        576
-      ],
-      "type": "n8n-nodes-base.supabase",
-      "typeVersion": 1
     },
     {
       "id": "edc7479c-5eaf-4a77-ba08-af5c15744f46",
@@ -1075,6 +978,34 @@
       ],
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "supabaseApi": {
+          "id": "Wtq77mx7Tyk9cmL2",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "id": "7c4a4775-3338-4cf2-a018-f30aac852472",
+      "name": "Write shopping list",
+      "notes": "One transaction: late-write guard (job running, row lock), recipes + ingredients, menu_meals.recipe_id, delete generated items, insert aggregated × portions sorted by category, renumber manual items, list ready, menu shopping.",
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "jsonBody": "={{ JSON.stringify({ p_job_id: $('Job input').first().json.id, p_meals: $json.meals }) }}",
+        "method": "POST",
+        "nodeCredentialType": "supabaseApi",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "url": "https://afjhnfulkjbfjltsptul.supabase.co/rest/v1/rpc/mp_write_shopping_list"
+      },
+      "position": [
+        736,
+        576
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
     }
   ],
   "settings": {

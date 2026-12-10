@@ -78,3 +78,72 @@ test("Pick regenerated names: maps by menu_meal_id and excludes keep_names + cur
     { menu_meal_id: "m2", name: "Sałatka grecka" },
   ]);
 });
+
+/** Runs "Build shopping write": `Plan shopping` → the mp_shopping_plan result, `Generate ingredients` → Gemini text. */
+function buildShopping(plan, llm) {
+  const text = typeof llm === "string" ? llm : JSON.stringify(llm);
+  const $ = (name) => {
+    if (name === "Plan shopping") return { first: () => ({ json: plan }) };
+    if (name === "Generate ingredients" && llm !== undefined) return { first: () => ({ json: { content: { parts: [{ text }] } } }) };
+    throw new Error(`Node '${name}' hasn't been executed`);
+  };
+  return new Function("$", codeOf("Build shopping write"))($).map((item) => item.json);
+}
+
+const hit = { menu_meal_id: "m1", display_name: "Owsianka", slot: "breakfast", recipe_id: "r1", cached: true };
+const miss = (id, name) => ({ menu_meal_id: id, display_name: name, slot: "dinner", recipe_id: null, cached: false });
+
+test("Build shopping write: all cached → no LLM access, recipe ids passed through", () => {
+  const out = buildShopping({ meals: [hit], misses: [] });
+  assert.deepEqual(out, [{ meals: [{ menu_meal_id: "m1", display_name: "Owsianka", recipe_id: "r1" }] }]);
+});
+
+test("Build shopping write: maps misses by id, normalizes names/units/categories, drops junk", () => {
+  const m2 = miss("m2", "Gulasz");
+  const m3 = miss("m3", "Zupa");
+  const out = buildShopping(
+    { meals: [hit, m2, m3], misses: [m2, m3].map(({ menu_meal_id, display_name, slot }) => ({ menu_meal_id, display_name, slot })) },
+    "```json\n" +
+      JSON.stringify({
+        meals: [
+          { menu_meal_id: "m3", ingredients: [{ name: "Marchew", quantity: "0,5", unit: "szt.", category: "produce" }] },
+          {
+            menu_meal_id: "m2",
+            ingredients: [
+              { name: "  Wołowina  gulaszowa ", quantity: 0.15, unit: "kg", category: "meat" },
+              { name: "Bulion", quantity: 0.25, unit: "l", category: "soup" },
+              { name: "", quantity: 1, unit: "g", category: "other" },
+              { name: "sól", quantity: 0, unit: "g", category: "spices" },
+              "nonsense",
+            ],
+          },
+        ],
+      }) +
+      "\n```",
+  );
+  assert.deepEqual(out[0].meals, [
+    { menu_meal_id: "m1", display_name: "Owsianka", recipe_id: "r1" },
+    {
+      menu_meal_id: "m2",
+      display_name: "Gulasz",
+      recipe_id: null,
+      ingredients: [
+        { name: "wołowina gulaszowa", quantity: 150, unit: "g", category: "meat" },
+        { name: "bulion", quantity: 250, unit: "ml", category: "other" },
+      ],
+    },
+    {
+      menu_meal_id: "m3",
+      display_name: "Zupa",
+      recipe_id: null,
+      ingredients: [{ name: "marchew", quantity: 0.5, unit: "pcs", category: "produce" }],
+    },
+  ]);
+});
+
+test("Build shopping write: throws on invalid JSON or a meal without ingredients", () => {
+  const m2 = miss("m2", "Gulasz");
+  const plan = { meals: [m2], misses: [m2] };
+  assert.throws(() => buildShopping(plan, "not json"), /valid JSON/);
+  assert.throws(() => buildShopping(plan, { meals: [{ menu_meal_id: "other", ingredients: [] }] }), /no ingredients for: Gulasz/);
+});
