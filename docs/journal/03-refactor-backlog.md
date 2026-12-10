@@ -32,7 +32,7 @@ R-17 → R-03 → R-01 → R-13 → R-07 → R-05 → R-04 → R-02 → R-06 →
   Start with: `menu-utils.ts`, `isN8nPayload` (reuse `postman/webhook-cases.json`), mock `handlers.ts` against the memory store (generate fills only empties, no duplicate names, shopping aggregation × portions, `used_for`, manual items kept, sort order).
   Done when: `pnpm test` runs in CI. Adds devDeps (confirm with the human: Q-07).
 
-- [x] **R-07 Supabase CLI workflow.** _Done 2026-12-10: CLI 3.6 devDep, `supabase/config.jsonc` (ports 554xx), `pnpm db:*`, generated types, migrations verified locally. Remaining owner step: link + `migration repair` + `db push` on cloud (00-project-state → Owner to-do)._ Original: Migrations are pasted into the dashboard by hand. `database.types.ts` is hand-edited. There's no local DB for agents.
+- [x] **R-07 Supabase CLI workflow.** _Done 2026-12-10: CLI 3.6 devDep, `supabase/config.jsonc` (ports 554xx), `pnpm db:*`, generated types, migrations verified locally. Remaining owner step: link + `migration repair --remote` + `db push --remote` on cloud (00-project-state → Owner to-do)._ Original: Migrations are pasted into the dashboard by hand. `database.types.ts` is hand-edited. There's no local DB for agents.
   Change: `supabase init` (custom ports: a `dbam` CLI stack already uses the defaults on this machine), keep `supabase/migrations/` as is, add `pnpm db:types` (`supabase gen types typescript`), and document `supabase db push` for the remote project.
   Done when: an agent can `supabase start`, apply 0001–0003, run the app against it, and regenerate types with no diff. Depends on Q-02.
 
