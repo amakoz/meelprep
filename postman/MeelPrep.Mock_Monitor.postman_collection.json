@@ -1,0 +1,86 @@
+{
+  "info": {
+    "_postman_id": "57c4c1f5-824f-439e-ad8d-5eaa4619e23c",
+    "name": "MeelPrep Mock Monitor",
+    "description": "Non-mutating monitor collection for the example-only Postman mock. It is deliberately separate from live webhook and Supabase tests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Mock is healthy', function () { pm.response.to.have.status(200); });",
+          "pm.test('Response contract is ok=true', function () { pm.expect(pm.response.json()).to.eql({ ok: true }); });",
+          "pm.test('Response time is below 20 seconds', function () { pm.expect(pm.response.responseTime).to.be.below(20000); });"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Generate menu example",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "Generate menu accepted"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/api/mock-n8n"
+      }
+    },
+    {
+      "name": "Regeneration example",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "Regeneration accepted"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/api/mock-n8n"
+      }
+    },
+    {
+      "name": "Shopping example",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "Shopping generation accepted"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/api/mock-n8n"
+      }
+    }
+  ]
+}

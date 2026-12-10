@@ -1,0 +1,128 @@
+{
+  "info": {
+    "_postman_id": "67b30bad-5342-408b-9fe2-ad2f2ff83708",
+    "name": "MeelPrep Mock Fixtures",
+    "description": "Deterministic example-only source for the Postman mock server. This collection has no secrets and never contacts the real application.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Generate menu accepted",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"generate_menu\"}"
+        },
+        "url": "https://example.com/api/mock-n8n"
+      },
+      "response": [
+        {
+          "name": "Generate menu accepted",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"action\":\"generate_menu\"}"
+            },
+            "url": "https://example.com/api/mock-n8n"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\"ok\":true}"
+        }
+      ]
+    },
+    {
+      "name": "Regeneration accepted",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"regenerate_meals\"}"
+        },
+        "url": "https://example.com/api/mock-n8n"
+      },
+      "response": [
+        {
+          "name": "Regeneration accepted",
+          "originalRequest": {
+            "method": "POST",
+            "url": "https://example.com/api/mock-n8n"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\"ok\":true}"
+        }
+      ]
+    },
+    {
+      "name": "Shopping generation accepted",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"generate_shopping\"}"
+        },
+        "url": "https://example.com/api/mock-n8n"
+      },
+      "response": [
+        {
+          "name": "Shopping generation accepted",
+          "originalRequest": {
+            "method": "POST",
+            "url": "https://example.com/api/mock-n8n"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\"ok\":true}"
+        }
+      ]
+    }
+  ]
+}
