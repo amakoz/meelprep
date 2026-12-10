@@ -23,6 +23,7 @@ Writing a migration: `pnpm db:migration <name>` (timestamped file, avoids clashe
 | [`0002_recipes_write.sql`](../../supabase/migrations/0002_recipes_write.sql) | Allow demo user to insert/update name-only recipes (favorites before ingredients) |
 | [`0003_shopping_used_for.sql`](../../supabase/migrations/0003_shopping_used_for.sql) | `shopping_list_items.used_for text[]` for meal labels on ingredients |
 | [`0004_per_portion_quantities.sql`](../../supabase/migrations/0004_per_portion_quantities.sql) | `recipe_ingredients.quantity` documented as **per portion**; rescales whole-pot seed/catalog rows (D-02) |
+| [`20261210134710_n06_shopping_rpcs.sql`](../../supabase/migrations/20261210134710_n06_shopping_rpcs.sql) | n8n shopping RPCs (service role only): `mp_shopping_plan` (cache hits vs misses), `mp_write_shopping_list` (one transaction: recipes, ingredients, links, aggregated list, manual items renumbered, statuses, late-write guard). Rules: [`n8n.md`](n8n.md) → `generate_shopping` |
 
 [`src/lib/supabase/database.types.ts`](../../src/lib/supabase/database.types.ts) is **generated** (`pnpm db:types` against the local stack). Don't edit it by hand.
 

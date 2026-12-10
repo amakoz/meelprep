@@ -84,12 +84,18 @@ Runs after approve or skip-to-shop.
 }
 ```
 
-**Writes:**
+**How n8n does it (N-06):** two Postgres functions from migration [`20261210134710_n06_shopping_rpcs.sql`](../../supabase/migrations/20261210134710_n06_shopping_rpcs.sql), called over PostgREST (`POST /rest/v1/rpc/…`, HTTP Request node with the `Supabase account` credential; service role only).
 
-- Upsert `shopping_lists` for `menu_id` (`status=ready` when done).
-- Replace non-manual `shopping_list_items`.
-- Aggregate ingredients from `recipe_ingredients` × `portions`.
-- Set `menus.status=shopping`.
+1. `mp_shopping_plan(p_meals)` → `{meals, misses}`. A meal is a **cache hit** when a recipe with stored ingredients has the same name (case/space-insensitive). The linked `recipe_id` wins, otherwise any recipe of that name (generated meals have `recipe_id=null` since N-05). A linked recipe with another name (renamed, "dirty") is never reused.
+2. Only the misses go to Gemini: ingredients for **one portion** (D-02), `{name, quantity, unit ∈ g|ml|pcs, category}`, Polish names. No misses → no LLM call.
+3. `mp_write_shopping_list(p_job_id, p_meals)` writes everything in **one transaction**, only while the job is `running` (row lock; otherwise `{written:false}` and nothing changes):
+   - per miss: recipe upserted by `lower(name)`, `ingredients` upserted by lower-cased name, `recipe_ingredients` replaced, `has_ingredients=true`. A recipe that got ingredients meanwhile is kept.
+   - `menu_meals.recipe_id` linked (`source=empty` → `manual`, mock parity).
+   - `shopping_lists` upserted `status=ready`; **non-manual items deleted**, aggregated items inserted: key `ingredient | unit`, `quantity = Σ per-portion × menus.portions`, `used_for` = meal names, `sort_order` by category (produce, dairy, meat, bakery, pantry, frozen, spices, other) then name.
+   - manual items renumbered after them, keeping their order.
+   - `menus.status=shopping` (only from `approved`/`shopping`).
+
+The mock (`handlers.ts` → `repo.ts`) writes the same rows in TypeScript.
 
 ## `used_for` on shopping items
 

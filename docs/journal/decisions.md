@@ -87,3 +87,12 @@ meelprep/
 - **Recovery of the menu is owned by the app** (`reconcileWaitingMenu`, R-05). n8n only records the job outcome. Duplicating `recoverWaitingMenu` in n8n would mean two implementations to keep in sync.
 - The child reads the payload from the job row (`generation_jobs.request`), the DB source of truth, not from the HTTP body.
 - _Update 2026-12-10 (N-04):_ products now use `gemini-3-flash-preview` too. `gemini-3.1-flash-lite` answered 503 on every call over ~15 min of testing (3 retries each). Switch back by editing `Generate products` → `modelId` if it recovers and cost matters.
+
+## D-11 n8n writes the shopping list through Postgres RPCs (2026-12-10, N-06)
+
+- `generate_shopping` in n8n calls two functions (migration `20261210134710_n06_shopping_rpcs.sql`) over PostgREST with the service role: `mp_shopping_plan(meals)` (cache hits vs misses) and `mp_write_shopping_list(job_id, meals)` (all writes, one transaction). Execute is revoked from `anon`/`authenticated`.
+- Why not Supabase/HTTP table nodes: the write is delete + insert + renumber over 6 tables. Without a transaction a failure leaves an empty or half list. PostgREST can't upsert on the `lower(name)` index of `recipes`. The late-write guard (D-10) is exact under `SELECT … FOR UPDATE` on the job row, instead of a read-then-write gap.
+- Cache hit = a recipe **with stored ingredients and the same name** (the linked one first). Renamed meals never reuse their old recipe (rule 5). Misses get **one-portion** ingredients from Gemini (D-02). The function multiplies by `menus.portions`.
+- The Supabase URL is written in the two HTTP Request nodes (the credential doesn't expose its host to other nodes). It's the public project URL, not a secret. Test copies rewrite it to the local stack.
+- Deploy order: migration on the cloud first, then publish the workflow (00-project-state → Owner to-do).
+- This is the shopping slice of R-06. The mock keeps its TypeScript writes until R-06 moves it onto the same RPCs.

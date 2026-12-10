@@ -35,8 +35,7 @@ Detailed, prioritized backlogs: [`docs/journal/`](journal/README.md) (refactor R
 - [x] n8n workflow-as-code tooling (`n8n/`, `pnpm n8n …`) + agent journal
 - [x] n8n stack + MeelPrep workflow versioned in `n8n/`; Supabase CLI project (local stack for agents)
 - [x] Recipe quantities defined as per portion (`0004_per_portion_quantities.sql`)
-- [ ] Rebuild the live n8n workflow to spec: regenerate branch, job tracking by `job_id`, webhook auth, no duplicated shopping items (journal N-03…N-06)
-- [ ] n8n workflow: always populate `shopping_list_items.used_for` on aggregate
+- [x] Rebuild the n8n workflow to spec: webhook auth (N-03), job tracking by `job_id` (N-04), regenerate branch (N-05), shopping list (N-06: recipe cache, one-portion ingredients × portions, no duplicates, category order, manual items kept, `used_for`). N-06 goes live after the owner pushes its migration to the cloud, then publishes the workflow
 - [ ] pgvector cache-hit in n8n (embed + search before LLM)
 - [ ] Supabase Auth UI (RLS helper already supports `auth.uid()`)
 - [ ] Weekly calendar, recipe instructions, calories — out of scope for v1

@@ -46,7 +46,7 @@ R-17 → R-03 → R-01 → R-13 → R-07 → R-05 → R-04 → R-02 → R-06 →
 
 ### P2
 
-- [ ] **R-06 Write-side Postgres RPCs shared by mock and n8n.** Today n8n must hand-replicate multi-table writes (see the write matrix). They aren't transactional, and the code issues N+1 inserts.
+- [ ] **R-06 Write-side Postgres RPCs shared by mock and n8n.** _Started by N-06 (2026-12-10): `mp_shopping_plan` + `mp_write_shopping_list` exist and n8n uses them. The mock still writes in TypeScript; names/menu RPCs not started._ Today n8n must hand-replicate multi-table writes (see the write matrix). They aren't transactional, and the code issues N+1 inserts.
   Change: a migration with `security definer` functions, e.g. `mp_apply_meal_names(job_id, jsonb)`, `mp_write_shopping_list(job_id, jsonb)`, `mp_fail_job(job_id, text)` that also handle status + recovery. The mock and n8n (one HTTP/Supabase RPC node) both call them.
   Done when: the mock uses only RPCs for processor writes, and the n8n workflow uses the same RPCs. This makes parity structural.
 

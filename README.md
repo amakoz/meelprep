@@ -77,7 +77,7 @@ postman/                     OpenAPI, collections, environments, iteration data
 
 ### Data model (short)
 
-Full DDL: [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Follow-ups: [`0002_recipes_write.sql`](supabase/migrations/0002_recipes_write.sql) (favorites), [`0003_shopping_used_for.sql`](supabase/migrations/0003_shopping_used_for.sql) (meal labels on shopping items), [`0004_per_portion_quantities.sql`](supabase/migrations/0004_per_portion_quantities.sql) (recipe quantities are per portion).
+Full DDL: [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Follow-ups: [`0002_recipes_write.sql`](supabase/migrations/0002_recipes_write.sql) (favorites), [`0003_shopping_used_for.sql`](supabase/migrations/0003_shopping_used_for.sql) (meal labels on shopping items), [`0004_per_portion_quantities.sql`](supabase/migrations/0004_per_portion_quantities.sql) (recipe quantities are per portion), [`20261210134710_n06_shopping_rpcs.sql`](supabase/migrations/20261210134710_n06_shopping_rpcs.sql) (shopping-list RPCs n8n calls: one transaction per list).
 
 | Table                                            | Role                                                                |
 | ------------------------------------------------ | ------------------------------------------------------------------- |
@@ -116,7 +116,7 @@ One POST body, switched on `action`. Shared secret header `x-webhook-secret`. Do
 }
 ```
 
-`regenerate_meals` sends selected ids, `keep_names`, and an optional note. `generate_shopping` sends current names and portions; n8n loads cached ingredients from the database.
+`regenerate_meals` sends selected ids, `keep_names`, and an optional note. `generate_shopping` sends current names and portions. n8n reuses stored recipe ingredients when a recipe with the same name has them, asks Gemini for one-portion ingredients only for the rest (and saves them as recipes), then writes the list in one transaction: old generated items replaced, quantities × portions, sorted by category, manual extras kept at the end.
 
 ---
 
