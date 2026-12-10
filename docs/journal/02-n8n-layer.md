@@ -15,7 +15,10 @@ How-to (tooling, setup, agent loop): [`n8n/README.md`](../../n8n/README.md). Thi
 Webhook path `d20355ba-61ae-44da-bdec-22c0bee6a605` → app uses `N8N_WEBHOOK_URL=http://localhost:5678/webhook/d20355ba-61ae-44da-bdec-22c0bee6a605`.
 
 ```
-Webhook (POST, responseMode=lastNode, no auth)
+Webhook (POST, responseMode=responseNode)            ← front door since N-03 (2026-12-10)
+ └─ Check webhook secret (IF: $env.MEELPREP_WEBHOOK_SECRET non-empty AND = header) ─false─► Respond 401 {"error":"Unauthorized"}
+     └─ Validate payload (Code, mirrors isN8nPayload) ─► Payload valid? ─false─► Respond 400 {"error":"Invalid payload"}
+         └─ Respond 200 {"ok":true}  (then processing continues asynchronously)
  └─ Switch on body.action
      ├─ generate_menu ─► Generation running (generation_jobs.status=running WHERE menu_id=…)
      │                   ─► Generate meal names (Gemini, JSON) ─► Get empty items (Code: JSON.parse parts[0].text .meals)
@@ -36,7 +39,7 @@ Webhook (POST, responseMode=lastNode, no auth)
 | G-01 | **No `regenerate_meals` branch** in the Switch | 🔴 bug | Regenerate in the UI never completes; after 10 s the app "recovers" and the meals stay unchanged. _Re-checked 2026-12-10 (owner remembered it working): the Switch has exactly 2 rules (`generate_menu`, `generate_shopping`) and no fallback output, re-pulled from the live instance with no drift. The instance keeps no execution history, so older behavior can't be confirmed. It may have worked with the mock or an earlier version._ | N-05 |
 | G-02 | Job status nodes filter **`menu_id`**, not `id = job_id` ("Generation running", "Generation done") | 🔴 bug | Every job of that menu (old `done`/`error` ones too) is flipped to running/done. Audit trail corrupted | N-04 |
 | G-03 | "Generation running" returns *all* job rows of the menu → the Gemini node runs **once per row**, and its prompt reads `$json.request` of an arbitrary (possibly **old**) job | 🔴 bug | N LLM calls per click (cost), and names may target stale `empty` slots | N-04, N-05 |
-| G-04 | Webhook **unauthenticated** (no `x-webhook-secret` check), **no payload validation**, `responseMode=lastNode` | 🟠 contract | Anyone on the network can trigger writes. Postman contract fails (400/401 bodies, < 2 s) | N-03 |
+| G-04 | ✅ _Fixed by N-03_. Webhook **unauthenticated** (no `x-webhook-secret` check), **no payload validation**, `responseMode=lastNode` | 🟠 contract | Anyone on the network can trigger writes. Postman contract fails (400/401 bodies, < 2 s) | N-03 |
 | G-05 | Shopping **never deletes old non-manual items** before inserting | 🔴 bug | Re-approving or regenerating a shopping list duplicates every item | N-06 |
 | G-06 | `sort_order = $runIndex` → always 0. No category ordering | 🟡 | Order depends on insertion. Manual items not renumbered | N-06 |
 | G-07 | `shopping_list_id = $('Merge').all()[1].json.id` depends on Merge input order | 🟡 fragile | Breaks silently if inputs swap or the list doesn't exist yet | N-06 |
@@ -111,18 +114,20 @@ Per meal (`meals[]`, name = `display_name`):
 
 | Id | Issue | Impact |
 | --- | --- | --- |
-| N-R1 | `docs/ai/n8n.md` and README say "Respond when last node finishes". The Postman contract needs `{ok:true}` in < 2 s | Pick "respond immediately". Fix the docs when the workflow is built (N-03) |
+| N-R1 | `docs/ai/n8n.md` and README say "Respond when last node finishes". The Postman contract needs `{ok:true}` in < 2 s | ✅ Resolved by N-03: Respond-to-Webhook nodes answer before processing; docs fixed |
 | N-R2 | UI gives up after **10 s** (`JOB_TIMEOUT_MS`) and calls `recoverWaitingMenu`. Real LLM runs can exceed that, so the UI resets the menu while n8n is still writing and later writes land on a "recovered" menu | Must be fixed before a real LLM goes live: R-05 |
 | N-R3 | Service-role key lives in an n8n credential and has full DB access | Acceptable for local. Long term, write through RPC functions (R-06) |
 | N-R4 | `recipes` name uniqueness is global. LLM name variants ("Greek Salad" vs "Greek salad") are handled by `lower()`, but "Greek salad with feta" creates a new recipe | Embedding cache (F-03) |
 | N-R5 | n8n in Docker can't reach `localhost` services on the host | Use `host.docker.internal`. The cloud Supabase URL works as-is |
+| N-R7 | n8n parses the request body **before** any workflow node runs. Unparseable JSON gets n8n's own `422 {"code":422,"message":"Failed to parse request body",…}`, not the contract's `400` | Platform behavior, not fixable in the workflow. The app always sends `JSON.stringify` output, so it can't happen from the app. Postman's malformed-JSON test accepts it when run with `--env-var webhookTarget=n8n` |
+| N-R8 | Code nodes run in the external task runner. After an idle shutdown, the first Code node costs ~1.5–2 s, close to the < 2 s contract (the front door validates in a Code node) | `N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: '0'` in `compose.yml` keeps the runner warm (measured 50–150 ms after 40 s idle). Only the first request after a stack start is ~1.4 s |
 | N-R6 | The live workflow writes to the **cloud** Supabase (the only database with real data) | Test destructive changes against a local stack first: point a second Supabase credential at `http://host.docker.internal:55421` (D-04) |
 
 ## Plan (n8n track)
 
 - [x] **N-01** Export current state into the repo: done 2026-12-10 (human export, API key set; see log 2026-12-10-foundation).
 - [x] **N-02** Gap analysis: see table above (G-01…G-13).
-- [ ] **N-03** (fixes G-04) Front door to spec: header auth, validation branch with the exact 400/401 bodies, immediate `{ok:true}`. Postman suite green against n8n (`n8n/README.md` → Testing).
+- [x] **N-03** (fixes G-04) Front door to spec: header auth, validation branch with the exact 400/401 bodies, immediate `{ok:true}`. Postman suite green against n8n (`n8n/README.md` → Testing). _Done 2026-12-10 ([log](log/2026-12-10-N-03-front-door.md)), D-09._
 - [ ] **N-04** (fixes G-02, G-03, G-10, G-11) Job lifecycle by `job_id` + Error Trigger workflow (running/done/error + recovery writes).
 - [ ] **N-05** (fixes G-01, G-09) generate_menu / regenerate_meals with LLM (names only, JSON output, dedupe, diet tags, note).
 - [ ] **N-06** (fixes G-05…G-08) generate_shopping: cache-hit vs miss, per-portion ingredients, aggregation, `used_for`, sort order, manual items preserved.

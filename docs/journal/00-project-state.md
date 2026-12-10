@@ -61,7 +61,8 @@ The current workflow (MeelPrep - Generate menu) has known bugs: no `regenerate_m
 
 ## Owner to-do (outside agent permissions)
 
-1. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
+1. **n8n webhook secret (N-03):** add `MEELPREP_WEBHOOK_SECRET=<same value as N8N_WEBHOOK_SECRET in .env.local>` to `n8n/stack/.env`, then `pnpm n8n:up`. Until then the container runs with the test value an agent set (`dev-webhook-secret`), and any other app secret gets 401.
+2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
 
 Done 2026-12-10: n8n `.env` moved to `n8n/stack/` (stack runs from the repo, same volume); Supabase MCP authenticated; cloud linked, 0001–0003 repaired and 0004 pushed (verified: history 0001–0004, lentil stew 80 g / 250 ml, column comment set); `.env.example` committed.
 

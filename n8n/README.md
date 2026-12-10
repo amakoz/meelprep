@@ -33,6 +33,7 @@ The compose project name is pinned to `n8n`, so the stack always reuses the volu
 
 ## One-time setup per machine (human)
 
+0. `stack/.env`: set `MEELPREP_WEBHOOK_SECRET` to the **same value** as `N8N_WEBHOOK_SECRET` in `meelprep/.env.local`, then `pnpm n8n:up` (recreates n8n with it).
 1. n8n → **Settings → n8n API → Create an API key**. Put `N8N_API_URL=http://localhost:5678/api/v1` and `N8N_API_KEY=…` in `meelprep/.env.local`.
 2. Register the agent MCP servers (local scope, not versioned):
    ```bash
@@ -85,7 +86,7 @@ Full write matrix + gap analysis: [`docs/journal/02-n8n-layer.md`](../docs/journ
 
 | Step | Behavior | Why |
 | --- | --- | --- |
-| Auth | `x-webhook-secret` must match → else `401 {"error":"Unauthorized"}` | Postman contract |
+| Auth | `x-webhook-secret` must equal `$env.MEELPREP_WEBHOOK_SECRET` (from `stack/.env`, D-09). Unset → everything `401 {"error":"Unauthorized"}` | Postman contract |
 | Validate | Same rules as `isN8nPayload()` → else `400 {"error":"Invalid payload"}` | Postman contract |
 | Respond | `200 {"ok":true}` **immediately**, then process | Postman asserts < 2 s; LLM work takes longer |
 | Route | `generate_menu` / `regenerate_meals` / `generate_shopping` | |
@@ -107,7 +108,12 @@ Full write matrix + gap analysis: [`docs/journal/02-n8n-layer.md`](../docs/journ
 
 ```bash
 # Contract suite against n8n instead of the mock (fake ids: the workflow must tolerate unknown menu/job ids)
-pnpm postman:test --env-var baseUrl=http://localhost:5678 --env-var webhookPath=/webhook/<path> --env-var webhookSecret=<secret>
+# webhookTarget=n8n: n8n answers unparseable JSON with its own 422 before the workflow runs (N-R7)
+# Valid cases continue into the real processing (cloud DB + Gemini). For pure front-door work, test a throwaway
+# copy whose post-200 branch is a No-Op, as N-03 did (log 2026-12-10-N-03-front-door).
+E="--env-var baseUrl=http://localhost:5678 --env-var webhookPath=/webhook/<path> --env-var webhookSecret=<secret> --env-var webhookTarget=n8n"
+pnpm postman:test $=E
+pnpm postman:test:data $=E   # data-driven cases use the secret dev-webhook-secret
 
 # End-to-end: point the app at n8n and click through the smoke test in AGENTS.md
 N8N_WEBHOOK_URL=http://localhost:5678/webhook/<path> pnpm dev

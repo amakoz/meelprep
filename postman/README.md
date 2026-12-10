@@ -77,6 +77,7 @@ data, or production credentials.
 | `baseUrl` | Next.js, n8n, or Postman mock origin | Yes |
 | `webhookPath` | Webhook route appended to `baseUrl` | Yes |
 | `webhookSecret` | `x-webhook-secret` value | No, except the local demo value |
+| `webhookTarget` | Set to `n8n` when `baseUrl` is n8n. Its platform answers malformed JSON with 422 (journal N-R7) | No (default: app) |
 | `demoUserId` | Seeded demo profile | Yes |
 | `supabaseUrl` | Supabase project URL | Usually, but keep environment-specific |
 | `supabaseAnonKey` | Publishable/anon Data API key | Client-safe by design; still keep out of examples |

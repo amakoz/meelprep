@@ -25,6 +25,9 @@ const env = {
   DISABLE_CONSOLE_OUTPUT: "true",
   // n8n-mcp telemetry uploads workflow structures and prompt "intent" text by default. Keep project data local.
   N8N_MCP_TELEMETRY_DISABLED: "true",
+  // The n8n instance is on localhost; n8n-mcp's default "strict" SSRF mode blocks that
+  // for the n8n_* API tools. "moderate" allows localhost, still blocks cloud metadata.
+  WEBHOOK_SECURITY_MODE: "moderate",
 };
 if (!env.N8N_API_KEY) {
   process.stderr.write("n8n-mcp: N8N_API_KEY not set — docs/validation tools work, workflow management tools won't.\n");

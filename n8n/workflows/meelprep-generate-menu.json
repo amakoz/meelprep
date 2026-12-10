@@ -1,6 +1,24 @@
 {
   "active": true,
   "connections": {
+    "Check webhook secret": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Validate payload",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "Respond 401 Unauthorized",
+            "type": "main"
+          }
+        ]
+      ]
+    },
     "Create a row": {
       "main": [
         [
@@ -94,6 +112,35 @@
         ]
       ]
     },
+    "Payload valid?": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Respond 200 Accepted",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "Respond 400 Invalid payload",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Respond 200 Accepted": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Switch",
+            "type": "main"
+          }
+        ]
+      ]
+    },
     "Switch": {
       "main": [
         [
@@ -133,12 +180,23 @@
         ]
       ]
     },
+    "Validate payload": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Payload valid?",
+            "type": "main"
+          }
+        ]
+      ]
+    },
     "Webhook": {
       "main": [
         [
           {
             "index": 0,
-            "node": "Switch",
+            "node": "Check webhook secret",
             "type": "main"
           }
         ]
@@ -148,6 +206,50 @@
   "id": "ks7rgVxJBZVfPQmA",
   "name": "MeelPrep - Generate menu",
   "nodes": [
+    {
+      "id": "5e06ba60-e4ee-48a3-874d-b895b41e963d",
+      "name": "Check webhook secret",
+      "notes": "MEELPREP_WEBHOOK_SECRET comes from n8n/stack/.env (D-09). Empty secret = reject everything.",
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "54c38a7f-23a7-469f-b3f2-3a7cf65cfd68",
+              "leftValue": "={{ $env.MEELPREP_WEBHOOK_SECRET ?? '' }}",
+              "operator": {
+                "operation": "notEmpty",
+                "singleValue": true,
+                "type": "string"
+              },
+              "rightValue": ""
+            },
+            {
+              "id": "4bcd51fa-c3aa-4b32-a7c1-9111e1f259da",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] ?? '' }}",
+              "operator": {
+                "operation": "equals",
+                "type": "string"
+              },
+              "rightValue": "={{ $env.MEELPREP_WEBHOOK_SECRET ?? '' }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "position": [
+        -1504,
+        480
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2
+    },
     {
       "credentials": {
         "supabaseApi": {
@@ -492,6 +594,91 @@
       "typeVersion": 3.2
     },
     {
+      "id": "d2c9830e-9eae-4acf-b3fc-d9be41921565",
+      "name": "Payload valid?",
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c7d4c56f-2e68-4cbe-b0e5-31175f32e43c",
+              "leftValue": "={{ $json.payload_valid }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          }
+        },
+        "options": {}
+      },
+      "position": [
+        -1056,
+        464
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2
+    },
+    {
+      "id": "a410d66f-e54e-4f52-abf5-fe471e9460d7",
+      "name": "Respond 200 Accepted",
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        },
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true}"
+      },
+      "position": [
+        -832,
+        448
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5
+    },
+    {
+      "id": "2ae12996-5a8e-4175-8c47-068c0ab42865",
+      "name": "Respond 400 Invalid payload",
+      "parameters": {
+        "options": {
+          "responseCode": 400
+        },
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"Invalid payload\"}"
+      },
+      "position": [
+        -832,
+        672
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5
+    },
+    {
+      "id": "05b606e6-25fa-4fb1-aa15-dd1c0d716099",
+      "name": "Respond 401 Unauthorized",
+      "parameters": {
+        "options": {
+          "responseCode": 401
+        },
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"Unauthorized\"}"
+      },
+      "position": [
+        -1280,
+        688
+      ],
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5
+    },
+    {
       "credentials": {
         "supabaseApi": {
           "id": "Wtq77mx7Tyk9cmL2",
@@ -651,16 +838,30 @@
       "typeVersion": 1
     },
     {
+      "id": "78c6eea5-6b34-4c88-bbda-aff9d79a64ad",
+      "name": "Validate payload",
+      "notes": "Why Code: mirrors isN8nPayload() in src/lib/n8n/contracts.ts (nested per-action rules).",
+      "parameters": {
+        "jsCode": "// Why Code: mirrors isN8nPayload() in src/lib/n8n/contracts.ts (per-action rules over\n// nested arrays). Keep the two in sync; Postman's contract suite checks both.\nconst SLOTS = new Set([\"breakfast\", \"dinner\", \"supper\"]);\nconst isRecord = (v) => typeof v === \"object\" && v !== null && !Array.isArray(v);\nconst isString = (v) => typeof v === \"string\" && v.length > 0;\nconst isStringArray = (v) => Array.isArray(v) && v.every((x) => typeof x === \"string\");\nconst isSlot = (v) => typeof v === \"string\" && SLOTS.has(v);\nconst isPosition = (v) => Number.isInteger(v) && v >= 0;\nconst isPortions = (v) => Number.isInteger(v) && v > 0;\nconst isRecipeId = (v) => v === null || isString(v);\n\nfunction isN8nPayload(p) {\n  if (!isRecord(p) || !isString(p.job_id) || !isString(p.menu_id) || !isString(p.user_id)) return false;\n  if (p.action === \"generate_menu\") {\n    return isPortions(p.portions) && isStringArray(p.diet_tags) &&\n      Array.isArray(p.filled) && p.filled.every((i) => isRecord(i) && isSlot(i.slot) && isPosition(i.position) && typeof i.name === \"string\" && isRecipeId(i.recipe_id)) &&\n      Array.isArray(p.empty) && p.empty.every((i) => isRecord(i) && isSlot(i.slot) && isPosition(i.position));\n  }\n  if (p.action === \"regenerate_meals\") {\n    return typeof p.note === \"string\" && isStringArray(p.diet_tags) && isStringArray(p.keep_names) &&\n      Array.isArray(p.replace) && p.replace.every((i) => isRecord(i) && isString(i.menu_meal_id) && isSlot(i.slot) && isPosition(i.position) && (i.current_name === null || typeof i.current_name === \"string\"));\n  }\n  if (p.action === \"generate_shopping\") {\n    return isPortions(p.portions) &&\n      Array.isArray(p.meals) && p.meals.every((i) => isRecord(i) && isString(i.menu_meal_id) && isRecipeId(i.recipe_id) && isString(i.display_name) && isSlot(i.slot));\n  }\n  return false;\n}\n\nreturn $input.all().map((item) => ({ json: { ...item.json, payload_valid: isN8nPayload(item.json.body) } }));"
+      },
+      "position": [
+        -1280,
+        464
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
       "id": "c7ad34b3-e5f7-4710-a027-fa8d321a3b28",
       "name": "Webhook",
       "parameters": {
         "httpMethod": "POST",
         "options": {},
         "path": "d20355ba-61ae-44da-bdec-22c0bee6a605",
-        "responseMode": "lastNode"
+        "responseMode": "responseNode"
       },
       "position": [
-        -608,
+        -1728,
         480
       ],
       "type": "n8n-nodes-base.webhook",

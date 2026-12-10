@@ -71,3 +71,10 @@ meelprep/
 - **Language:** meal names and ingredients stay in **Polish** (as the live workflow does). Ingredient dedupe, `used_for` and `display_name` must use the same language. The mock catalog stays English. It's a test double, not a product surface.
 - **Embeddings (when F-03 starts):** `gemini-embedding-001` with `outputDimensionality: 1536`, so the existing `recipes.embedding vector(1536)` + HNSW needs no migration.
 - No new provider accounts or keys are needed.
+
+## D-09 n8n webhook secret comes from the stack env (2026-12-10, owner)
+
+- The front door compares `x-webhook-secret` with `$env.MEELPREP_WEBHOOK_SECRET`. `compose.yml` passes it from `n8n/stack/.env` and sets `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` so expressions can read it. Its value must equal the app's `N8N_WEBHOOK_SECRET`. Empty value → every request gets 401 (fail closed).
+- Chosen over n8n Header Auth (it answers with its own 403 body, which breaks the contract) and over a DB row (an extra round-trip, and the secret would sit in the cloud DB). n8n Variables need a paid license.
+- Accepted trade-off: anyone who can edit workflows can read the n8n container's env vars. The encryption key isn't among them (it lives in the volume's config file). The instance is local and single-user.
+- Same PR: `N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT='0'` keeps the Code-node runner warm, so the front door answers within the < 2 s contract (N-R8).

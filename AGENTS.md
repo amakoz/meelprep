@@ -37,7 +37,7 @@ pnpm dev
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser/SSR key (`ANON_KEY` fallback OK) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only writes past RLS (optional but helps mock/n8n) |
 | `N8N_WEBHOOK_URL` | Mock (`…/api/mock-n8n`) or live n8n webhook |
-| `N8N_WEBHOOK_SECRET` | Shared secret sent as `x-webhook-secret` |
+| `N8N_WEBHOOK_SECRET` | Shared secret sent as `x-webhook-secret`. Must equal `MEELPREP_WEBHOOK_SECRET` in `n8n/stack/.env` |
 | `DEMO_USER_ID` | Must match seeded profile in `0001_init.sql` |
 | `N8N_API_URL` / `N8N_API_KEY` | Agent tooling only (`pnpm n8n`, n8n-mcp) |
 
