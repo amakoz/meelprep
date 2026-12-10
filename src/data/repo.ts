@@ -16,6 +16,7 @@ import {
 } from "@/lib/menu-utils";
 import type { CatalogMeal } from "@/lib/n8n/catalog";
 import { findCatalogMeal } from "@/lib/n8n/catalog";
+import type { N8nPayload } from "@/lib/n8n/contracts";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createWriteSupabase } from "@/lib/supabase/server";
 import type {
@@ -742,7 +743,7 @@ export async function renameMeal(input: { mealId: string; displayName: string })
 export async function createJob(input: {
   menuId: string;
   type: JobType;
-  request: Record<string, unknown>;
+  request: N8nPayload;
 }) {
   const id = crypto.randomUUID();
   const client = sb();

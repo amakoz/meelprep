@@ -1,0 +1,4 @@
+-- Local-only seed data, applied by `pnpm db:reset` after all migrations.
+-- Reference data the app needs everywhere (diet tags, demo profile, starter recipes)
+-- lives in migrations (0001_init.sql) so it also reaches the cloud project.
+-- Put throwaway local fixtures (sample menus, extra recipes for testing) here.

@@ -88,10 +88,10 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     slot: "dinner",
     dietTags: ["vegetarian", "vegan", "low_fat", "high_protein"],
     ingredients: [
-      { name: "red lentils", quantity: 180, unit: "g", category: "pantry" },
-      { name: "onion", quantity: 1, unit: "pcs", category: "produce" },
-      { name: "carrot", quantity: 2, unit: "pcs", category: "produce" },
-      { name: "vegetable stock", quantity: 400, unit: "ml", category: "pantry" },
+      { name: "red lentils", quantity: 80, unit: "g", category: "pantry" },
+      { name: "onion", quantity: 0.5, unit: "pcs", category: "produce" },
+      { name: "carrot", quantity: 1, unit: "pcs", category: "produce" },
+      { name: "vegetable stock", quantity: 250, unit: "ml", category: "pantry" },
     ],
   },
   {
@@ -100,10 +100,10 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     slot: "dinner",
     dietTags: ["vegetarian", "vegan", "high_protein"],
     ingredients: [
-      { name: "chickpeas", quantity: 240, unit: "g", category: "pantry" },
-      { name: "canned tomatoes", quantity: 400, unit: "g", category: "pantry" },
-      { name: "rice", quantity: 150, unit: "g", category: "pantry" },
-      { name: "curry powder", quantity: 8, unit: "g", category: "spices" },
+      { name: "chickpeas", quantity: 120, unit: "g", category: "pantry" },
+      { name: "canned tomatoes", quantity: 100, unit: "g", category: "pantry" },
+      { name: "rice", quantity: 75, unit: "g", category: "pantry" },
+      { name: "curry powder", quantity: 3, unit: "g", category: "spices" },
     ],
   },
   {
@@ -112,10 +112,10 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     slot: "dinner",
     dietTags: ["vegetarian", "vegan", "high_protein", "low_fat"],
     ingredients: [
-      { name: "tofu", quantity: 250, unit: "g", category: "other" },
-      { name: "broccoli", quantity: 200, unit: "g", category: "produce" },
-      { name: "soy sauce", quantity: 20, unit: "ml", category: "pantry" },
-      { name: "rice", quantity: 150, unit: "g", category: "pantry" },
+      { name: "tofu", quantity: 150, unit: "g", category: "other" },
+      { name: "broccoli", quantity: 120, unit: "g", category: "produce" },
+      { name: "soy sauce", quantity: 15, unit: "ml", category: "pantry" },
+      { name: "rice", quantity: 75, unit: "g", category: "pantry" },
     ],
   },
   {
@@ -124,10 +124,10 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     slot: "dinner",
     dietTags: ["vegetarian", "vegan", "gluten_free", "low_fat"],
     ingredients: [
-      { name: "quinoa", quantity: 140, unit: "g", category: "pantry" },
-      { name: "cucumber", quantity: 1, unit: "pcs", category: "produce" },
-      { name: "tomato", quantity: 2, unit: "pcs", category: "produce" },
-      { name: "olive oil", quantity: 15, unit: "ml", category: "pantry" },
+      { name: "quinoa", quantity: 70, unit: "g", category: "pantry" },
+      { name: "cucumber", quantity: 0.5, unit: "pcs", category: "produce" },
+      { name: "tomato", quantity: 1, unit: "pcs", category: "produce" },
+      { name: "olive oil", quantity: 10, unit: "ml", category: "pantry" },
     ],
   },
   {
@@ -136,10 +136,10 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     slot: "dinner",
     dietTags: ["vegetarian", "vegan", "high_protein"],
     ingredients: [
-      { name: "kidney beans", quantity: 240, unit: "g", category: "pantry" },
-      { name: "bell pepper", quantity: 1, unit: "pcs", category: "produce" },
-      { name: "onion", quantity: 1, unit: "pcs", category: "produce" },
-      { name: "chili powder", quantity: 6, unit: "g", category: "spices" },
+      { name: "kidney beans", quantity: 120, unit: "g", category: "pantry" },
+      { name: "bell pepper", quantity: 0.5, unit: "pcs", category: "produce" },
+      { name: "onion", quantity: 0.5, unit: "pcs", category: "produce" },
+      { name: "chili powder", quantity: 2, unit: "g", category: "spices" },
     ],
   },
   {
@@ -150,7 +150,7 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     ingredients: [
       { name: "salmon fillet", quantity: 180, unit: "g", category: "meat" },
       { name: "green beans", quantity: 200, unit: "g", category: "produce" },
-      { name: "lemon", quantity: 1, unit: "pcs", category: "produce" },
+      { name: "lemon", quantity: 0.5, unit: "pcs", category: "produce" },
     ],
   },
   {
@@ -159,9 +159,9 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     slot: "supper",
     dietTags: ["vegetarian", "vegan", "low_fat"],
     ingredients: [
-      { name: "canned tomatoes", quantity: 400, unit: "g", category: "pantry" },
-      { name: "tomato", quantity: 2, unit: "pcs", category: "produce" },
-      { name: "garlic", quantity: 2, unit: "pcs", category: "produce" },
+      { name: "canned tomatoes", quantity: 200, unit: "g", category: "pantry" },
+      { name: "tomato", quantity: 1, unit: "pcs", category: "produce" },
+      { name: "garlic", quantity: 1, unit: "pcs", category: "produce" },
       { name: "olive oil", quantity: 10, unit: "ml", category: "pantry" },
     ],
   },
@@ -194,7 +194,7 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     dietTags: ["vegetarian", "high_protein", "gluten_free"],
     ingredients: [
       { name: "eggs", quantity: 3, unit: "pcs", category: "dairy" },
-      { name: "zucchini", quantity: 1, unit: "pcs", category: "produce" },
+      { name: "zucchini", quantity: 0.5, unit: "pcs", category: "produce" },
       { name: "cheese", quantity: 40, unit: "g", category: "dairy" },
     ],
   },
@@ -204,9 +204,9 @@ export const CATALOG_MEALS: CatalogMeal[] = [
     slot: "supper",
     dietTags: ["vegetarian", "vegan", "high_protein", "gluten_free"],
     ingredients: [
-      { name: "rice", quantity: 150, unit: "g", category: "pantry" },
-      { name: "black beans", quantity: 200, unit: "g", category: "pantry" },
-      { name: "onion", quantity: 0.5, unit: "pcs", category: "produce" },
+      { name: "rice", quantity: 75, unit: "g", category: "pantry" },
+      { name: "black beans", quantity: 120, unit: "g", category: "pantry" },
+      { name: "onion", quantity: 0.25, unit: "pcs", category: "produce" },
     ],
   },
   {
