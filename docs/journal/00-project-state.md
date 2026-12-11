@@ -50,14 +50,14 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 | `pnpm lint` | ✅ clean (R-01, 2026-12-10) |
 | `pnpm build` | ✅ |
 | `pnpm n8n check` | ✅ no hardcoded secrets |
-| `pnpm n8n status` | ✅ API reachable, 7 remote workflows, 1 versioned |
+| `pnpm n8n status` | ✅ API reachable, 8 remote workflows, 2 versioned, both published = draft (2026-12-11) |
 | Local `pnpm db:start` (0001–0004 + seed) | ✅ applied cleanly. 0004 verified (lentil stew → 80 g / 250 ml per portion; column comment set) |
 | `pnpm db:types` | ✅ generated file adopted (replaced the hand-written one); typecheck ✅ after typing `createJob.request` as `N8nPayload` |
 | Unit tests | none (R-13) |
 
 ## Live n8n workflow health
 
-N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` verified via the Supabase MCP and `MeelPrep - Process job` published on 2026-12-11 (`pnpm n8n activate`, then `pull` → no diff). Not yet exercised by a real shopping run on the cloud. See `02-n8n-layer.md`.
+N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` verified via the Supabase MCP and `MeelPrep - Process job` published on 2026-12-11 (`pnpm n8n activate`, then `pull` → no diff). `pnpm n8n status` (N-11) confirms published = draft for both workflows, and draft = git. Not yet exercised by a real shopping run on the cloud. See `02-n8n-layer.md`.
 
 ## Owner to-do (outside agent permissions)
 

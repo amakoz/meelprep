@@ -49,7 +49,7 @@ The compose project name is pinned to `n8n`, so the stack always reuses the volu
 
 ```bash
 git switch develop && git pull && git switch -c n8n/N-03-front-door
-pnpm n8n status                 # API reachable? which remote workflows map to which files
+pnpm n8n status                 # API reachable? which remote workflows map to which files, and whether each MeelPrep draft is published
 pnpm n8n pull                   # ALWAYS first: picks up UI edits (they show in git diff; commit them separately)
 # edit n8n/workflows/<name>.json  (or build via n8n-mcp, then pull)
 pnpm n8n push n8n/workflows/<name>.json
@@ -119,7 +119,7 @@ The compose project name is pinned to `n8n`, so the stack always reuses the volu
 
 ```bash
 git switch develop && git pull && git switch -c n8n/N-03-front-door
-pnpm n8n status                 # API reachable? which remote workflows map to which files
+pnpm n8n status                 # API reachable? which remote workflows map to which files, and whether each MeelPrep draft is published
 pnpm n8n pull                   # ALWAYS first: picks up UI edits (they show in git diff; commit them separately)
 # edit n8n/workflows/<name>.json  (or build via n8n-mcp, then pull)
 pnpm n8n push n8n/workflows/<name>.json
