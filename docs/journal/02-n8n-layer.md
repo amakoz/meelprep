@@ -152,5 +152,6 @@ Per meal (`meals[]`, name = `display_name`):
 - [x] **N-06** (fixes G-05…G-08) generate_shopping: cache-hit vs miss, per-portion ingredients, aggregation, `used_for`, sort order, manual items preserved. _Done 2026-12-10 ([log](log/2026-12-10-N-06-shopping.md)), D-11. Writes through two Postgres RPCs. Live publish waits for the owner's cloud `db push`._
 - [ ] **N-07** Parity test: same payload through mock and n8n → compare table rows (script or Postman Supabase folder).
 - [ ] **N-08** Optional: split into sub-workflows per action (Execute Workflow node) to keep each JSON file reviewable. _Partly done by N-04: parent (contract + lifecycle) / child (actions). A per-action split is still open._
+- [x] **N-11** `pnpm n8n status` shows draft vs published per MeelPrep workflow (n8n 2.x runs only the published version). _Done 2026-12-11 ([log](log/2026-12-11-N-11-n8n-status.md))._
 - [ ] **N-10** `pnpm n8n test-copy`: deploy throwaway copies of the MeelPrep workflows wired to the "Supabase local (dev)" credential and their own webhook path (sub-workflow ids remapped, child published first), plus `--delete`. N-03/N-04 did this with ad-hoc scripts (see their logs).
 - [x] **N-09** `n8n-mcp` installed for agents (local MCP registration, launcher `n8n/scripts/mcp.mjs`, telemetry off).

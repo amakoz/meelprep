@@ -152,6 +152,13 @@ Manual smoke (with Supabase + dev server):
 4. **New menu** → URL changes to new `?menu=` and history select matches.
 5. History select switches menus without stale board.
 
+Agent smoke notes (learned the hard way, see `docs/journal/log/2026-12-11-N-11-n8n-status.md`):
+
+- Next 16 allows **one `next dev` per folder**. If the owner's dev server is running, don't stop it: smoke a production build (`pnpm build && pnpm exec next start -p 3100`) or use a git worktree. Override env in the shell (local Supabase from `pnpm db:status`, `N8N_WEBHOOK_URL=http://localhost:3100/api/mock-n8n`). Process env wins over `.env.local`, so you never need to read it. `NEXT_PUBLIC_*` must also be set for `build`.
+- Next renders its own route announcer with `role="alert"`. Select app alerts with `[role=alert]:not(#__next-route-announcer__)`.
+- Right after `gh pr create`, `gh pr checks` can report "no checks". Wait until the check is listed, then `--watch`.
+- To see whether a pushed n8n draft is live, run `pnpm n8n status` (published vs draft). Don't fetch the n8n API by hand: that needs the key from `.env.local`.
+
 ---
 
 ## Do not

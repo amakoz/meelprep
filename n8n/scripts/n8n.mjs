@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // n8n workflow-as-code for MeelPrep. No dependencies (Node >= 20.12).
 //
-//   pnpm n8n status                    API reachable? list remote workflows vs local files
+//   pnpm n8n status                    API reachable? list remote workflows vs local files,
+//                                      and per MeelPrep workflow: published = draft, or ⚠ draft not published
 //   pnpm n8n pull [--all | <id|name>…] download MeelPrep workflows into n8n/workflows/ (normalized)
 //                                      --everything also pulls non-MeelPrep workflows (don't commit those)
 //   pnpm n8n push <file…>              create or update workflows on the instance
@@ -229,6 +230,22 @@ async function resolveId(ref) {
 
 // ---------- commands ----------
 
+/**
+ * n8n 2.x keeps a draft (`versionId`) and a published version (`activeVersionId`).
+ * Webhooks and Execute Workflow calls run the published one, so a pushed draft
+ * changes nothing until it's activated again.
+ */
+function publishState(full) {
+  const draft = full.versionId ?? null;
+  const published = full.activeVersionId ?? full.activeVersion?.versionId ?? null;
+  const short = (id) => String(id).slice(0, 8);
+  const when = full.updatedAt ? `, draft saved ${full.updatedAt}` : "";
+  if (!draft) return "version info not returned by this n8n";
+  if (!published) return `draft ${short(draft)}, not published${when}`;
+  if (published === draft) return `published = draft (${short(draft)})${when}`;
+  return `⚠ draft ${short(draft)} is NOT published (live: ${short(published)})${when} → pnpm n8n activate <file>`;
+}
+
 async function status() {
   const remote = await listRemote();
   const local = localWorkflows();
@@ -241,6 +258,7 @@ async function status() {
         ? "(not pulled)"
         : "(not versioned: not a MeelPrep workflow)";
     console.log(`${wf.active ? "●" : "○"} ${wf.id}  ${wf.name}  →  ${where}`);
+    if (isProjectWorkflow(wf)) console.log(`    ${publishState(await api("GET", `/workflows/${wf.id}`))}`);
   }
   for (const entry of local) {
     if (!remote.some((wf) => wf.id === entry.data.id)) {
