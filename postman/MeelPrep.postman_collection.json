@@ -92,7 +92,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"generate_menu\",\n  \"job_id\": \"{{runJobId}}\",\n  \"menu_id\": \"{{runMenuId}}\",\n  \"user_id\": \"{{demoUserId}}\",\n  \"portions\": 4,\n  \"diet_tags\": [\n    \"vegetarian\"\n  ],\n  \"instructions\": \"Quick breakfast, something with lentils\",\n  \"filled\": [\n    {\n      \"slot\": \"breakfast\",\n      \"position\": 0,\n      \"name\": \"Overnight oats\",\n      \"recipe_id\": null\n    }\n  ],\n  \"empty\": [\n    {\n      \"slot\": \"dinner\",\n      \"position\": 0\n    }\n  ]\n}",
+                  "raw": "{\n  \"action\": \"generate_menu\",\n  \"job_id\": \"{{runJobId}}\",\n  \"menu_id\": \"{{runMenuId}}\",\n  \"user_id\": \"{{demoUserId}}\",\n  \"portions\": 4,\n  \"diet_tags\": [\n    \"vegetarian\"\n  ],\n  \"instructions\": \"Quick breakfast, something with lentils\",\n  \"variety\": {\n    \"seed\": 2718281828,\n    \"themes_version\": 1,\n    \"season\": \"winter\",\n    \"avoid_names\": [\n      \"Jajecznica na maśle ze szczypiorkiem\"\n    ],\n    \"inspiration\": [\n      {\n        \"slot\": \"dinner\",\n        \"position\": 0,\n        \"themes\": [\n          \"main protein: chickpeas\",\n          \"cuisine: Indian\"\n        ]\n      }\n    ]\n  },\n  \"filled\": [\n    {\n      \"slot\": \"breakfast\",\n      \"position\": 0,\n      \"name\": \"Overnight oats\",\n      \"recipe_id\": null\n    }\n  ],\n  \"empty\": [\n    {\n      \"slot\": \"dinner\",\n      \"position\": 0\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -447,6 +447,68 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('Instructions over 300 characters are rejected', function () { pm.response.to.have.status(400); });",
+                      "pm.test('Validation error is stable', function () { pm.expect(pm.response.json()).to.eql({ error: 'Invalid payload' }); });"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "Invalid payload",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"action\":\"generate_menu\"}"
+                    },
+                    "url": "{{baseUrl}}{{webhookPath}}"
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{\"error\":\"Invalid payload\"}"
+                }
+              ]
+            },
+            {
+              "name": "Reject invalid variety",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-webhook-secret",
+                    "value": "{{webhookSecret}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"action\":\"generate_menu\",\"job_id\":\"{{runJobId}}\",\"menu_id\":\"{{runMenuId}}\",\"user_id\":\"{{demoUserId}}\",\"portions\":4,\"diet_tags\":[],\"variety\":{\"seed\":-1,\"themes_version\":1,\"season\":\"winter\",\"avoid_names\":[],\"inspiration\":[]},\"filled\":[],\"empty\":[{\"slot\":\"dinner\",\"position\":0}]}"
+                },
+                "url": "{{baseUrl}}{{webhookPath}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Variety with a negative seed is rejected', function () { pm.response.to.have.status(400); });",
                       "pm.test('Validation error is stable', function () { pm.expect(pm.response.json()).to.eql({ error: 'Invalid payload' }); });"
                     ]
                   }

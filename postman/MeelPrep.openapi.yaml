@@ -219,6 +219,8 @@ components:
                 F-15. The user's wishes for this menu ("something with salmon, quick breakfasts").
                 Optional; missing or empty means none. Prompt data only: diet tags and the
                 output format take precedence. Stored as menus.instructions.
+            variety:
+              $ref: "#/components/schemas/VarietyHints"
             filled:
               type: array
               items:
@@ -228,6 +230,62 @@ components:
               minItems: 1
               items:
                 $ref: "#/components/schemas/EmptySlot"
+    VarietyHints:
+      type: object
+      additionalProperties: false
+      description: >-
+        F-11. Optional; the app always sends it. A random seed (the app's theme draw and
+        n8n's random pick among candidates both derive from it, so a run can be replayed),
+        meal names planned in the last 7 days (favorites excepted) and seeded themes per
+        empty slot. Prompt data only: diet tags and wishes win over themes.
+      required:
+        - seed
+        - themes_version
+        - season
+        - avoid_names
+        - inspiration
+      properties:
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 4294967295
+        themes_version:
+          type: integer
+          minimum: 1
+        season:
+          type: string
+          enum:
+            - winter
+            - spring
+            - summer
+            - autumn
+        avoid_names:
+          type: array
+          maxItems: 40
+          items:
+            type: string
+            maxLength: 120
+        inspiration:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - slot
+              - position
+              - themes
+            properties:
+              slot:
+                $ref: "#/components/schemas/MealSlot"
+              position:
+                type: integer
+                minimum: 0
+              themes:
+                type: array
+                maxItems: 3
+                items:
+                  type: string
+                  maxLength: 80
     RegenerateMealsPayload:
       allOf:
         - $ref: "#/components/schemas/BasePayload"
@@ -341,6 +399,18 @@ components:
         diet_tags:
           - vegetarian
         instructions: Quick breakfast, something with lentils
+        variety:
+          seed: 2718281828
+          themes_version: 1
+          season: winter
+          avoid_names:
+            - Jajecznica na maśle ze szczypiorkiem
+          inspiration:
+            - slot: dinner
+              position: 0
+              themes:
+                - "main protein: chickpeas"
+                - "cuisine: Indian"
         filled:
           - slot: breakfast
             position: 0

@@ -52,5 +52,23 @@
     "caseSecret": "dev-webhook-secret",
     "expectedStatus": 400,
     "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000019\",\"menu_id\":\"20000000-0000-4000-8000-000000000019\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"instructions\":[\"salmon\"],\"filled\":[],\"empty\":[{\"slot\":\"breakfast\",\"position\":0}]}"
+  },
+  {
+    "case": "valid variety hints",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 200,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000020\",\"menu_id\":\"20000000-0000-4000-8000-000000000020\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[\"vegan\"],\"variety\":{\"seed\":0,\"themes_version\":1,\"season\":\"summer\",\"avoid_names\":[\"Sałatka grecka z serem feta\"],\"inspiration\":[{\"slot\":\"supper\",\"position\":0,\"themes\":[\"format: cream soup\",\"cuisine: Thai\"]}]},\"filled\":[],\"empty\":[{\"slot\":\"supper\",\"position\":0}]}"
+  },
+  {
+    "case": "variety with 41 avoid_names",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 400,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000021\",\"menu_id\":\"20000000-0000-4000-8000-000000000021\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[\"vegan\"],\"variety\":{\"seed\":0,\"themes_version\":1,\"season\":\"summer\",\"avoid_names\":[\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\",\"x\"],\"inspiration\":[{\"slot\":\"supper\",\"position\":0,\"themes\":[\"format: cream soup\",\"cuisine: Thai\"]}]},\"filled\":[],\"empty\":[{\"slot\":\"supper\",\"position\":0}]}"
+  },
+  {
+    "case": "variety with unknown season",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 400,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000022\",\"menu_id\":\"20000000-0000-4000-8000-000000000022\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[\"vegan\"],\"variety\":{\"seed\":0,\"themes_version\":1,\"season\":\"monsoon\",\"avoid_names\":[\"Sałatka grecka z serem feta\"],\"inspiration\":[{\"slot\":\"supper\",\"position\":0,\"themes\":[\"format: cream soup\",\"cuisine: Thai\"]}]},\"filled\":[],\"empty\":[{\"slot\":\"supper\",\"position\":0}]}"
   }
 ]
