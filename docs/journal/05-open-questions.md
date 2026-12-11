@@ -6,7 +6,7 @@ Answer inline (`**Answer (date):** …`) and move the item to "Resolved". Agents
 
 Raised by the 2026-12-11 roadmap ([`06-roadmap.md`](06-roadmap.md)). Recommended defaults are in _italics_. Agents may plan with them but must not ship behaviour that depends on an unanswered question.
 
-- **Q-11 Custom instructions scope.** Per menu only, or also saved household preferences applied to every generation ("never mushrooms")? Should regenerate inherit the menu's instructions? _Default: per menu in v1, regenerate inherits them, saved preferences later._
+- **Q-11 Custom instructions scope.** Per menu only, or also saved household preferences applied to every generation ("never mushrooms")? Should regenerate inherit the menu's instructions? _Default: per menu in v1, regenerate inherits them, saved preferences later._ (2026-12-11: per-menu v1 shipped as F-15. Inheritance on regenerate is F-17 and waits for this answer.)
 - **Q-12 Variety vs. thrift.** How soon may a meal repeat (days)? Should variety trade off against reusing ingredients (less waste, cheaper shopping)? _Default: no repeat within 7 days. Balanced level reuses ingredients where it can._
 - **Q-14 Favorites depth.** Just list/remove/reuse, or editable recipes (own ingredients, notes, photo, source link)? _Default: list/remove/reuse plus a note._
 

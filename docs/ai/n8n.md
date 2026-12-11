@@ -27,6 +27,7 @@ Fills **empty** slots with display names only.
   "action": "generate_menu",
   "portions": 4,
   "diet_tags": ["vegetarian"],
+  "instructions": "Quick breakfast, something with lentils",
   "filled": [
     { "slot": "breakfast", "position": 0, "name": "Overnight oats", "recipe_id": "…" }
   ],
@@ -34,9 +35,11 @@ Fills **empty** slots with display names only.
 }
 ```
 
+`instructions` (F-15): the user's wishes for this menu, optional, a string of at most 300 characters (missing or `""` = none). The app stores it as `menus.instructions` and always sends it. In the prompt it goes in **JSON-quoted, as data**, with explicit precedence: diet tags and the output format win, and the model returns names only. The mock ignores it (no LLM).
+
 **Writes:** update `menu_meals` for each empty slot (`display_name`, `source=generated`, `status=ready`); set `menus.status=review`; set `generation_jobs.status=done`.
 
-**Do not:** send recipe instructions or ingredient lists to the LLM for this action.
+**Do not:** send cooking steps or ingredient lists to the LLM for this action.
 
 ### `regenerate_meals`
 

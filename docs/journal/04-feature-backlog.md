@@ -19,8 +19,9 @@ Before starting a feature: check its dependencies, and add a log entry when done
 | F-12 | App shell + navigation (Plan / Shopping / Favorites) | owner 2026-12-11 | app | — | Keep the in-memory fallback working |
 | F-13 | `/favorites` page: list by slot, search, un-favorite, add to current menu | owner 2026-12-11 | app + repo | F-12 | Editing (notes, own ingredients) waits for Q-14 |
 | F-14 | `/shopping` + `/shopping/[menuId]` with check-off and copy | owner 2026-12-11 | app + DB | F-12 | Absorbs F-07. One list per menu (Q-13). Multi-menu merge comes with F-09 |
-| F-15 | Custom instructions before `generate_menu` (`menus.instructions`, payload `instructions`) | owner 2026-12-11 | migration, contract, app, n8n, mock, Postman | — | ≤ 300 chars, passed as JSON data. Diet tags and output format take precedence |
+| ~~F-15~~ ✅ | Custom instructions before `generate_menu` (`menus.instructions`, payload `instructions`) | owner 2026-12-11 | migration, contract, app, n8n, mock, Postman | — | Done 2026-12-11 ([log](log/2026-12-11-F-15-menu-instructions.md)): per-menu wishes ≤ 300 chars, JSON-quoted in the prompt, diet tags and format win. Optional on the wire |
 | F-16 | Variety level setting (Classic / Balanced / Adventurous) | roadmap | app + DB + n8n | F-11, Q-12 | |
+| F-17 | `regenerate_meals` inherits the menu's wishes (`instructions` in its payload + prompt, next to `note`) | F-15 follow-up 2026-12-11 | contract, dal, n8n, Postman | Q-11 | Q-11's default says yes. Not shipped with F-15 because Q-11 is still open |
 | S-01 | Spike: calorie data source and accuracy → decision D-12 | owner 2026-12-11 | docs + prototype | — | Compare LLM-per-meal vs LLM-per-ingredient-cached vs USDA. Two-phase AI clash, see roadmap §1.3 |
 
 Roadmap and ordering for F-11…F-16 and S-01: [`06-roadmap.md`](06-roadmap.md).

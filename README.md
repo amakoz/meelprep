@@ -11,7 +11,7 @@ MeelPrep is a portfolio project for **AI automation / full-stack** roles. It sho
 **What the user does**
 
 1. Set portions, how many breakfasts / dinners / suppers they need, and diet tags (vegetarian, high protein, gluten free, and so on).
-2. Optionally fill slots from favorites or type a dish name. AI is asked only for the empty slots.
+2. Optionally fill slots from favorites or type a dish name, and write **wishes for this menu** (“something with salmon, quick breakfasts”, up to 300 characters). AI is asked only for the empty slots. The wishes are saved with the menu, so history shows what was asked.
 3. Review suggested **names** (not full recipes). Rename, drop, or regenerate selected meals with a note such as “no broccoli, more protein.”
 4. Approve. Only then does the system build a categorized shopping list, scaled to portions, with room for extra items.
 5. Heart meals to reuse next time. **New menu** archives the current plan and opens a blank draft. History keeps past menus and lists.
@@ -92,7 +92,7 @@ Generate **never overwrites** filled slots. Changing `display_name` away from `r
 
 ### Webhook contract
 
-One POST body, switched on `action`. Shared secret header `x-webhook-secret`. Do not send instructions or ingredient lists to the model.
+One POST body, switched on `action`. Shared secret header `x-webhook-secret`. Do not send cooking steps or ingredient lists to the model.
 
 `generate_menu` (names, empty slots only):
 
@@ -104,6 +104,7 @@ One POST body, switched on `action`. Shared secret header `x-webhook-secret`. Do
   "action": "generate_menu",
   "portions": 4,
   "diet_tags": ["vegetarian", "high_protein"],
+  "instructions": "Quick breakfast, something with lentils",
   "filled": [
     {
       "slot": "breakfast",
@@ -115,6 +116,8 @@ One POST body, switched on `action`. Shared secret header `x-webhook-secret`. Do
   "empty": [{ "slot": "dinner", "position": 0 }]
 }
 ```
+
+`instructions` is the user's wishes (optional, max 300 characters, stored as `menus.instructions`). n8n passes it to Gemini as quoted data: diet tags and the JSON output format win, and the model still returns names only. The mock ignores it.
 
 `regenerate_meals` sends selected ids, `keep_names`, and an optional note. `generate_shopping` sends current names and portions. n8n reuses stored recipe ingredients when a recipe with the same name has them, asks Gemini for one-portion ingredients only for the rest (and saves them as recipes), then writes the list in one transaction: old generated items replaced, quantities × portions, sorted by category, manual extras kept at the end.
 
