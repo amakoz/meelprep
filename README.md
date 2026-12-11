@@ -176,7 +176,7 @@ key.
 
 ## Status
 
-**In this repo today:** HITL board, typed and runtime-validated n8n contracts, Supabase schema/RLS, local mock, Realtime, history select, new-menu drafts with redirect, skip-to-shop when the board is full, shopping list with meal labels on shared ingredients, and a Postman/OpenAPI/Newman API-quality suite.
+**In this repo today:** HITL board, typed and runtime-validated n8n contracts, Supabase schema/RLS, local mock, Realtime, history select, new-menu drafts with redirect, skip-to-shop when the board is full, a live progress line while a job runs and readable job errors (kept across a reload), shopping list with meal labels on shared ingredients, and a Postman/OpenAPI/Newman API-quality suite.
 
 **Also in this repo:** the n8n workflow as JSON plus its Docker stack (LLM calls run in n8n, currently Google Gemini), and a Supabase CLI project for local development.
 

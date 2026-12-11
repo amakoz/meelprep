@@ -9,7 +9,7 @@ Before starting a feature: check its dependencies, and add a log entry when done
 | F-02 | LLM ingredients on cache miss + always write `used_for` | plan | n8n | F-01 | Per-portion quantities, fixed category enum |
 | F-03 | pgvector cache-hit before LLM | plan | n8n + DB | F-02, D-08 | `recipes.embedding vector(1536)` + HNSW already exist. Needs a `match_recipes(query_embedding, threshold, slot, tags)` RPC migration. Write embedding on insert |
 | F-04 | Supabase Auth UI | plan | app + DB | R-08 | `current_app_user_id()` already prefers `auth.uid()`. Need a profile row on signup (trigger) and to drop `DEMO_USER_ID` in dal |
-| F-05 | Show job errors and progress in UI | found | app | R-05 | Read `generation_jobs.error`. Today the user sees a generic "No response from n8n" |
+| ~~F-05~~ ✅ | Show job errors and progress in UI | found | app | R-05 | Done 2026-12-11 ([log](log/2026-12-11-F-05-job-progress.md)): progress line, readable errors with details, error kept after reload |
 | F-06 | Unit normalization in shopping aggregation | found | n8n (+ mock) | F-02 | Key is `name|unit`, so `200 g` + `0.5 kg` of the same item don't merge. LLM output will make this common |
 | F-07 | Shopping list check-off / share | found | app + DB | — | Needs a `checked boolean` column + migration. _Absorbed into F-14 (roadmap 2026-12-11)_ |
 | F-08 | Recipe instructions | plan (out of v1) | n8n + app | F-02 | |

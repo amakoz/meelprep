@@ -17,6 +17,7 @@ Keep this file aligned with shipped behavior. Mirror significant updates in [`RE
 - [x] Favorites picker + manual dish names on plus slots
 - [x] Generate sends **empty slots only**; filled favorites preserved
 - [x] Realtime + polling while jobs run; job-aware recovery: waits while the job is alive, recovers on job error or after `JOB_STALE_MS` (default 2 min) without progress, and shows the job's error
+- [x] Job progress and readable errors (F-05): a progress line with the job type and elapsed seconds while busy; raw n8n/LLM errors mapped to readable messages (raw text under *Details*), dismissible, and still shown after a reload for 10 min
 - [x] Menu history as compact **select** above AI panel
 - [x] **New menu** archives current and **redirects** to `/?menu=<new-id>`
 - [x] **Skip generation** — fully filled draft → **Build shopping list**

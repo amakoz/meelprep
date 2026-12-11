@@ -49,7 +49,7 @@ While `generating`, `regenerating`, or shopping `generating`:
 
 - Poll ~900ms
 - Realtime on menu/meals/shopping tables
-- While busy, the client polls `pollPlannerAction` (900 ms). The server (`reconcileWaitingMenu` in `dal.ts`) recovers the menu only when the latest job is `error`, has made no progress for `JOB_STALE_MS` (default 120 s, then marked `error`), or is `done` but left the menu busy for 15 s. The job's `error` text is shown to the user
+- While busy, the client polls `pollPlannerAction` (900 ms). The server (`reconcileWaitingMenu` in `dal.ts`) recovers the menu only when the latest job is `error`, has made no progress for `JOB_STALE_MS` (default 120 s, then marked `error`), or is `done` but left the menu busy for 15 s. The job's `error` is shown through `friendlyJobError` (`src/lib/job-status.ts`): known failures (AI busy 429/503, n8n unreachable, webhook 401, DB/PostgREST, unreadable LLM JSON) get a readable sentence with the raw text under *Details*. Unknown texts pass through. While busy, a `role=status` line shows `jobProgressLabel` (job type + elapsed seconds). After a reload, `getRecentJobError` (dal) shows the latest job's error again if it failed less than 10 min ago
 
 ## Styling
 
