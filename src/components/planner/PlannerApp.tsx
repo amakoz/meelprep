@@ -57,6 +57,10 @@ export function PlannerApp({ initial, initialError = null }: Props) {
   const [data, setData] = useState(initial);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [note, setNote] = useState("");
+  // F-15 wishes: local while typing, saved on blur and sent with Generate, so
+  // a server refresh never overwrites what is being typed. The component
+  // remounts per menu (keyed in page.tsx), which resets this.
+  const [instructions, setInstructions] = useState(initial.menu.instructions);
   const [picker, setPicker] = useState<MenuMeal | null>(null);
   const [error, setErrorState] = useState<FriendlyError | null>(initialError);
   // Seconds ticker for the progress line. 0 until the first tick, so the
@@ -199,10 +203,26 @@ export function PlannerApp({ initial, initialError = null }: Props) {
         await saveSettingsAction({
           menuId: data.menu.id,
           ...next,
+          instructions,
         });
         await refresh();
       });
     }, 350);
+  }
+
+  function saveInstructions() {
+    if (locked || busyFlag) return;
+    if (instructions.trim() === data.menu.instructions) return;
+    startTransition(async () => {
+      await saveSettingsAction({
+        menuId: data.menu.id,
+        portions: data.menu.portions,
+        mealsPerSlot: data.menu.mealsPerSlot,
+        dietTags: data.menu.dietTags,
+        instructions,
+      });
+      await refresh();
+    });
   }
 
   const busy = pending || busyFlag;
@@ -302,6 +322,9 @@ export function PlannerApp({ initial, initialError = null }: Props) {
             mealsPerSlot={mealsPerSlot}
             dietTags={dietTags}
             availableTags={data.dietTags}
+            instructions={locked ? data.menu.instructions : instructions}
+            onInstructions={setInstructions}
+            onInstructionsBlur={saveInstructions}
             busy={busy}
             locked={locked}
             canSkipToShop={canSkipToShop}
@@ -330,6 +353,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
                   portions,
                   mealsPerSlot,
                   dietTags,
+                  instructions,
                 });
                 if (result && "error" in result) setError(result.error);
                 await refresh();
@@ -343,6 +367,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
                   portions,
                   mealsPerSlot,
                   dietTags,
+                  instructions,
                 });
                 const result = await approveMenuAction(data.menu.id);
                 if (result && "error" in result) setError(result.error);

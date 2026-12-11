@@ -51,6 +51,9 @@ export async function processN8nJob(payload: N8nPayload) {
   }
 }
 
+// payload.instructions (F-15) is deliberately ignored: the mock has no LLM and
+// picks from the fixed catalog. The wishes are still stored on the menu and in
+// generation_jobs.request. Documented divergence, like the English catalog.
 async function handleGenerateMenu(
   payload: Extract<N8nPayload, { action: "generate_menu" }>,
 ) {

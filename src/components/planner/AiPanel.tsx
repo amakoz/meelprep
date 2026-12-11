@@ -1,7 +1,11 @@
 "use client";
 
 import type { DietTag, MealsPerSlot } from "@/lib/types";
-import { SLOT_LABELS, MEAL_SLOTS } from "@/lib/constants";
+import {
+  MAX_INSTRUCTIONS_LENGTH,
+  MEAL_SLOTS,
+  SLOT_LABELS,
+} from "@/lib/constants";
 import { BagIcon, SparkIcon } from "@/components/planner/Icons";
 
 type Props = {
@@ -9,11 +13,15 @@ type Props = {
   mealsPerSlot: MealsPerSlot;
   dietTags: string[];
   availableTags: DietTag[];
+  /** F-15: wishes for this menu, sent with "Generate empty slots". */
+  instructions: string;
   busy: boolean;
   locked?: boolean;
   onPortions: (value: number) => void;
   onCount: (slot: keyof MealsPerSlot, value: number) => void;
   onToggleTag: (slug: string) => void;
+  onInstructions: (value: string) => void;
+  onInstructionsBlur: () => void;
   onGenerate: () => void;
   canSkipToShop?: boolean;
   onShop?: () => void;
@@ -24,11 +32,14 @@ export function AiPanel({
   mealsPerSlot,
   dietTags,
   availableTags,
+  instructions,
   busy,
   locked = false,
   onPortions,
   onCount,
   onToggleTag,
+  onInstructions,
+  onInstructionsBlur,
   onGenerate,
   canSkipToShop = false,
   onShop,
@@ -107,6 +118,46 @@ export function AiPanel({
           })}
         </div>
       </fieldset>
+
+      <div className="mt-5">
+        <div className="flex items-baseline justify-between gap-2 text-xs font-medium text-muted">
+          {locked ? (
+            <span>Wishes for this menu</span>
+          ) : (
+            <>
+              <label htmlFor="menu-instructions">Wishes for this menu</label>
+              <span aria-hidden className="font-normal tabular-nums">
+                {instructions.length}/{MAX_INSTRUCTIONS_LENGTH}
+              </span>
+            </>
+          )}
+        </div>
+        {locked ? (
+          <p
+            className="mt-1.5 whitespace-pre-wrap break-words rounded-xl border border-line bg-background px-3 py-2 text-sm"
+          >
+            {instructions || <span className="text-muted">No wishes</span>}
+          </p>
+        ) : (
+          <>
+            <textarea
+              id="menu-instructions"
+              name="instructions"
+              rows={3}
+              maxLength={MAX_INSTRUCTIONS_LENGTH}
+              value={instructions}
+              disabled={disabled}
+              placeholder="e.g. something with salmon, quick breakfasts, kid-friendly supper"
+              onChange={(event) => onInstructions(event.target.value)}
+              onBlur={onInstructionsBlur}
+              className="mt-1.5 w-full resize-y rounded-xl border border-line bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
+            />
+            <p className="mt-1 text-[11px] leading-4 text-muted">
+              Used when generating names. Diet tags win if they conflict.
+            </p>
+          </>
+        )}
+      </div>
 
       <button
         type="button"

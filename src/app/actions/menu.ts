@@ -15,6 +15,7 @@ import {
   startRegenerateMeals,
   updateMealDisplayName,
   getPlannerDTO,
+  type MenuSettingsInput,
 } from "@/data/dal";
 
 function asActionError(error: unknown) {
@@ -37,22 +38,12 @@ export async function pollPlannerAction(menuId: string) {
   return reconcileWaitingMenu(menuId);
 }
 
-export async function saveSettingsAction(input: {
-  menuId: string;
-  portions: number;
-  mealsPerSlot: { breakfast: number; dinner: number; supper: number };
-  dietTags: string[];
-}) {
+export async function saveSettingsAction(input: MenuSettingsInput) {
   await persistSettingsAndResize(input);
   await refresh();
 }
 
-export async function generateMenuAction(input: {
-  menuId: string;
-  portions: number;
-  mealsPerSlot: { breakfast: number; dinner: number; supper: number };
-  dietTags: string[];
-}) {
+export async function generateMenuAction(input: MenuSettingsInput) {
   try {
     await startGenerateMenu(input);
     await refresh();
