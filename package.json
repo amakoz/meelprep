@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test:n8n": "node --test n8n/tests/*.test.mjs",
+    "variety:report": "node scripts/variety-report.mjs",
     "n8n": "node n8n/scripts/n8n.mjs",
     "n8n:up": "docker compose -f n8n/stack/compose.yml up -d",
     "n8n:down": "docker compose -f n8n/stack/compose.yml down",
