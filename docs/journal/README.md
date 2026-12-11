@@ -11,7 +11,7 @@ Working memory for agents (and humans) moving MeelPrep forward: new features, th
    - code change → [`01-codebase-map.md`](01-codebase-map.md)
    - n8n work → [`02-n8n-layer.md`](02-n8n-layer.md) + [`../../n8n/README.md`](../../n8n/README.md)
    - refactor → [`03-refactor-backlog.md`](03-refactor-backlog.md)
-   - feature → [`04-feature-backlog.md`](04-feature-backlog.md)
+   - feature → [`04-feature-backlog.md`](04-feature-backlog.md) + [`06-roadmap.md`](06-roadmap.md) (phasing, research)
 4. [`decisions.md`](decisions.md) — settled choices (git flow, layout, DB environments, quantities, what's versioned). Don't re-open them
 5. [`05-open-questions.md`](05-open-questions.md) — don't build on an unanswered question; pick another item or ask
 6. The newest 2–3 entries in [`log/`](log/)

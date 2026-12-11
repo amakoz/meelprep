@@ -38,7 +38,8 @@ Detailed, prioritized backlogs: [`docs/journal/`](journal/README.md) (refactor R
 - [x] Rebuild the n8n workflow to spec: webhook auth (N-03), job tracking by `job_id` (N-04), regenerate branch (N-05), shopping list (N-06: recipe cache, one-portion ingredients × portions, no duplicates, category order, manual items kept, `used_for`). N-06 goes live after the owner pushes its migration to the cloud, then publishes the workflow
 - [ ] pgvector cache-hit in n8n (embed + search before LLM)
 - [ ] Supabase Auth UI (RLS helper already supports `auth.uid()`)
-- [ ] Weekly calendar, recipe instructions, calories — out of scope for v1
+- [ ] Roadmap 2026-12-11 ([`journal/06-roadmap.md`](journal/06-roadmap.md)): custom instructions (F-15) and meal variety (F-11); Shopping and Favorites pages (F-12…F-14); calories research → display → daily target (S-01, F-10a/b). Business questions Q-09…Q-14 are open
+- [ ] Weekly calendar, recipe instructions — out of scope for v1
 
 ## Architecture (summary)
 
