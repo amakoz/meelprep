@@ -1,5 +1,12 @@
-import { MAX_INSTRUCTIONS_LENGTH } from "@/lib/constants";
+import {
+  MAX_AVOID_NAMES,
+  MAX_INSTRUCTIONS_LENGTH,
+  MAX_MEAL_NAME_LENGTH,
+} from "@/lib/constants";
 import type { MealSlot } from "@/lib/types";
+import { SEASONS, type VarietyHints } from "@/lib/variety";
+
+export type { VarietyHints } from "@/lib/variety";
 
 export type FilledSlot = {
   slot: MealSlot;
@@ -27,6 +34,12 @@ export type GenerateMenuPayload = {
    * callers stay valid during a rollout.
    */
   instructions?: string;
+  /**
+   * F-11: variety hints (recent names to avoid, seeded themes per empty slot,
+   * season, and the seed n8n uses for its random candidate pick). The app
+   * always sends it. Optional on the wire so older callers stay valid.
+   */
+  variety?: VarietyHints;
   filled: FilledSlot[];
   empty: EmptySlot[];
 };
@@ -95,6 +108,41 @@ function isInstructions(value: unknown) {
   );
 }
 
+const seasons = new Set<string>(SEASONS);
+const MAX_THEMES_PER_SLOT = 3;
+const MAX_THEME_LENGTH = 80;
+
+function isBoundedStringArray(value: unknown, maxItems: number, maxLength: number) {
+  return (
+    Array.isArray(value) &&
+    value.length <= maxItems &&
+    value.every((item) => typeof item === "string" && item.length <= maxLength)
+  );
+}
+
+function isVariety(value: unknown) {
+  if (value === undefined) return true;
+  if (!isRecord(value)) return false;
+  return (
+    Number.isInteger(value.seed) &&
+    Number(value.seed) >= 0 &&
+    Number(value.seed) <= 0xffffffff &&
+    Number.isInteger(value.themes_version) &&
+    Number(value.themes_version) > 0 &&
+    typeof value.season === "string" &&
+    seasons.has(value.season) &&
+    isBoundedStringArray(value.avoid_names, MAX_AVOID_NAMES, MAX_MEAL_NAME_LENGTH) &&
+    Array.isArray(value.inspiration) &&
+    value.inspiration.every(
+      (item) =>
+        isRecord(item) &&
+        isSlot(item.slot) &&
+        isPosition(item.position) &&
+        isBoundedStringArray(item.themes, MAX_THEMES_PER_SLOT, MAX_THEME_LENGTH),
+    )
+  );
+}
+
 function hasBaseFields(value: Record<string, unknown>) {
   return (
     isString(value.job_id) &&
@@ -112,6 +160,7 @@ export function isN8nPayload(value: unknown): value is N8nPayload {
       Number(value.portions) > 0 &&
       isStringArray(value.diet_tags) &&
       isInstructions(value.instructions) &&
+      isVariety(value.variety) &&
       Array.isArray(value.filled) &&
       value.filled.every(
         (item) =>

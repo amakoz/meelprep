@@ -1,6 +1,6 @@
 # Project state — snapshot
 
-_Last updated: 2026-12-11 (N-06 live, F-05, F-15). Update this file whenever a baseline changes._
+_Last updated: 2026-12-11 (N-06 live, F-05, F-15, F-11). Update this file whenever a baseline changes._
 
 ## Layout (D-03)
 
@@ -53,7 +53,8 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 | `pnpm n8n status` | ✅ API reachable, 8 remote workflows, 2 versioned, both published = draft (2026-12-11) |
 | Local `pnpm db:start` (0001–0004 + seed) | ✅ applied cleanly. 0004 verified (lentil stew → 80 g / 250 ml per portion; column comment set) |
 | `pnpm db:types` | ✅ generated file adopted (replaced the hand-written one); typecheck ✅ after typing `createJob.request` as `N8nPayload` |
-| Unit tests | none (R-13) |
+| Unit tests | none for the app (R-13). `pnpm test:n8n`: 13 tests (Code nodes + `scripts/variety-report.mjs`) ✅ 2026-12-11 |
+| Variety (`pnpm variety:report`, cloud, 10 menus, generated only) | FAIL before F-11: breakfast jajecznica 67 %, supper sałatka 45 %, dinner kotlet schabowy 36 %, 1 exact repeat ≤ 7 days, 84 % unique names. Target: every slot ≤ 30 %, 0 repeats |
 
 ## Live n8n workflow health
 

@@ -15,12 +15,13 @@ Before starting a feature: check its dependencies, and add a log entry when done
 | F-08 | Recipe instructions | plan (out of v1) | n8n + app | F-02 | |
 | F-09 | Weekly calendar | plan (out of v1) | app + DB | R-02 | Big schema change (menus per day) |
 | F-10 | Calories / macros | plan (out of v1) | n8n + DB | F-02 | Split into S-01 → F-10a (show kcal) → F-10b (daily target). See `06-roadmap.md` §1.3 |
-| F-11 | Meal variety: `avoid_names` from recent menus + seeded `inspiration` themes + random candidate pick | owner 2026-12-11 | contract, dal, n8n, mock, Postman | F-15 (same contract) | LLM seed = repeatability, not variety. Seed drives the app-side theme draw, stored in the job request. `06-roadmap.md` §1.1 |
+| ~~F-11~~ ✅ | Meal variety: `avoid_names` from recent menus + seeded `inspiration` themes + random candidate pick | owner 2026-12-11 | contract, dal, n8n, mock, Postman | F-15 (same contract) | Done 2026-12-11 ([log](log/2026-12-11-F-11-meal-variety.md)): one optional `variety` object (seed, themes_version, season, avoid_names, inspiration), 5 candidates, seeded tiered pick, `pnpm variety:report`. Live check with Gemini follows the n8n push |
 | F-12 | App shell + navigation (Plan / Shopping / Favorites) | owner 2026-12-11 | app | — | Keep the in-memory fallback working |
 | F-13 | `/favorites` page: list by slot, search, un-favorite, add to current menu | owner 2026-12-11 | app + repo | F-12 | Editing (notes, own ingredients) waits for Q-14 |
 | F-14 | `/shopping` + `/shopping/[menuId]` with check-off and copy | owner 2026-12-11 | app + DB | F-12 | Absorbs F-07. One list per menu (Q-13). Multi-menu merge comes with F-09 |
 | ~~F-15~~ ✅ | Custom instructions before `generate_menu` (`menus.instructions`, payload `instructions`) | owner 2026-12-11 | migration, contract, app, n8n, mock, Postman | — | Done 2026-12-11 ([log](log/2026-12-11-F-15-menu-instructions.md)): per-menu wishes ≤ 300 chars, JSON-quoted in the prompt, diet tags and format win. Optional on the wire |
 | F-16 | Variety level setting (Classic / Balanced / Adventurous) | roadmap | app + DB + n8n | F-11, Q-12 | |
+| F-18 | `regenerate_meals` uses `variety` too (avoid list + a theme per replaced meal) | F-11 follow-up 2026-12-11 | contract, dal, n8n, mock, Postman | F-11 | Regenerate keeps "best first" today: with a user note the top candidate is usually what was asked for. Decide whether the note should override the random pick |
 | F-17 | `regenerate_meals` inherits the menu's wishes (`instructions` in its payload + prompt, next to `note`) | F-15 follow-up 2026-12-11 | contract, dal, n8n, Postman | Q-11 | Q-11's default says yes. Not shipped with F-15 because Q-11 is still open |
 | S-01 | Spike: calorie data source and accuracy → decision D-12 | owner 2026-12-11 | docs + prototype | — | Compare LLM-per-meal vs LLM-per-ingredient-cached vs USDA. Two-phase AI clash, see roadmap §1.3 |
 

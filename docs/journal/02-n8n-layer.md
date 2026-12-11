@@ -33,9 +33,9 @@ Webhook (POST, responseMode=responseNode)
 ```
 Job input (Execute Workflow Trigger, passthrough: the generation_jobs row; request = N8nPayload)
  └─ Switch on request.action (fallback output on)
-     ├─ generate_menu ─► Generate meal names (Gemini, 3 candidates per slot, retry 3×; F-15 wishes as a quoted JSON string, below diet tags + format)
+     ├─ generate_menu ─► Generate meal names (Gemini, 5 candidates per slot (F-11), retry 3×; F-15 wishes as a quoted JSON string, below diet tags + format; F-11 avoid list, season, themes)
      │                  ─► Menu guard: load job ─► still running? ─no─► Job no longer running (no-op)
-     │                  ─► Pick unique names (Code) ─► Update empty meals (menu_id+slot+position AND source=empty;
+     │                  ─► Pick unique names (Code, F-11: seeded random pick, avoid tiers) ─► Update empty meals (menu_id+slot+position AND source=empty;
      │                     display_name, source=generated, status=ready, regenerate_note=null, recipe_id=null) ─► Menu reviewing
      ├─ regenerate_meals ─► Regenerate meal names (Gemini: note, diet tags, exclude keep_names + current names; 3 candidates)
      │                     ─► Regenerate guard ─► Pick regenerated names (Code, by menu_meal_id)
@@ -94,6 +94,7 @@ Reference code: `src/lib/n8n/handlers.ts` + the `src/data/repo.ts` helpers it ca
 - Names must be unique across the menu: exclude `filled[].name` and names already generated in this run.
 - Respect `diet_tags`. **Do not** send ingredients or cooking steps to the LLM (names only, JSON output).
 - `instructions` (F-15, optional, ≤ 300 chars): user wishes, passed JSON-quoted as data. Diet tags and the output format win. The mock reads nothing from it (documented divergence: no LLM).
+- `variety` (F-11, optional): no new columns. n8n and the mock both skip `avoid_names` while they can and pick randomly with `seed`. Only n8n uses `inspiration` and `season` (prompt). Details: `docs/ai/n8n.md`.
 - `recipe_id`: the mock links a catalog recipe with ingredients. For n8n, either look up `recipes` by `lower(name)` and link it, or leave it `null` (shopping then generates ingredients). Don't send the string `"null"`.
 
 ### regenerate_meals

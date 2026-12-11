@@ -367,6 +367,64 @@ export async function getMenuMeals(
   return meals;
 }
 
+/**
+ * F-11: meal names on this user's menus created since `since`, most recently
+ * named first. Skips `excludeMenuId` (its meals travel as `filled`), empty
+ * slots and favorites (a pinned dish may come back). Feeds `variety.avoid_names`;
+ * the caller dedupes and caps.
+ */
+export async function getRecentMealNames(input: {
+  since: Date;
+  excludeMenuId: string;
+  userId?: string;
+}): Promise<string[]> {
+  const userId = input.userId ?? DEMO_USER_ID;
+  const sinceIso = input.since.toISOString();
+  const favorites = await getFavorites(userId);
+  const favoriteIds = new Set(favorites.map((item) => item.recipeId));
+  const favoriteNames = favorites.map((item) => item.name);
+  type Row = Pick<MenuMealRow, "display_name" | "recipe_id" | "source">;
+
+  let rows: Row[];
+  const client = sb();
+  if (!client) {
+    const store = getMemoryStore();
+    const menus = [...store.menus.values()]
+      .filter(
+        (menu) =>
+          menu.user_id === userId &&
+          menu.id !== input.excludeMenuId &&
+          menu.created_at >= sinceIso,
+      )
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const rank = new Map(menus.map((menu, index) => [menu.id, index]));
+    rows = [...store.meals.values()]
+      .filter((meal) => rank.has(meal.menu_id))
+      .sort((a, b) => (rank.get(a.menu_id) ?? 0) - (rank.get(b.menu_id) ?? 0));
+  } else {
+    const { data, error } = await client
+      .from("menu_meals")
+      .select("display_name, recipe_id, source, menus!inner(user_id, created_at)")
+      .eq("menus.user_id", userId)
+      .gte("menus.created_at", sinceIso)
+      .neq("menu_id", input.excludeMenuId)
+      .neq("source", "empty")
+      .not("display_name", "is", null)
+      .order("updated_at", { ascending: false })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    rows = (data ?? []) as Row[];
+  }
+
+  return rows.flatMap((row) => {
+    const name = row.display_name?.trim();
+    if (!name || row.source === "empty" || row.source === "favorite") return [];
+    if (row.recipe_id && favoriteIds.has(row.recipe_id)) return [];
+    if (favoriteNames.some((favorite) => sameName(favorite, name))) return [];
+    return [name];
+  });
+}
+
 export async function getShoppingList(menuId: string): Promise<ShoppingList | null> {
   const client = sb();
   if (!client) {

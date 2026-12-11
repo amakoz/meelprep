@@ -10,6 +10,7 @@ import {
 import { recentJobError } from "@/lib/job-status";
 import { emitN8nJob } from "@/lib/n8n/client";
 import type { PlannerDTO } from "@/lib/types";
+import { avoidSince, buildVarietyHints, newVarietySeed } from "@/lib/variety";
 import type {
   GenerateMenuPayload,
   GenerateShoppingPayload,
@@ -23,6 +24,7 @@ import {
   getMenuMeals,
   getMenuSnapshot,
   getLatestJob,
+  getRecentMealNames,
   getPlannerDTO as loadPlanner,
   markShoppingGenerating,
   recoverWaitingMenu,
@@ -166,6 +168,12 @@ export async function startGenerateMenu(input: MenuSettingsInput) {
     return;
   }
 
+  const now = new Date();
+  const recentNames = await getRecentMealNames({
+    since: avoidSince(now),
+    excludeMenuId: input.menuId,
+  });
+
   const payload: GenerateMenuPayload = {
     job_id: "",
     menu_id: input.menuId,
@@ -174,6 +182,13 @@ export async function startGenerateMenu(input: MenuSettingsInput) {
     portions: input.portions,
     diet_tags: input.dietTags,
     instructions: normalizeInstructions(input.instructions),
+    variety: buildVarietyHints({
+      seed: newVarietySeed(),
+      now,
+      empty,
+      dietTags: input.dietTags,
+      recentNames,
+    }),
     filled,
     empty,
   };

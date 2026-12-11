@@ -3,6 +3,7 @@ import "server-only";
 import { DEMO_USER_ID } from "@/lib/constants";
 import { uniqueNames } from "@/lib/menu-utils";
 import { pickCatalogMeals } from "@/lib/n8n/catalog";
+import { mulberry32, newVarietySeed, PICK_SALT } from "@/lib/variety";
 import type { N8nPayload } from "@/lib/n8n/contracts";
 import type { IngredientCategory } from "@/lib/types";
 import {
@@ -51,9 +52,11 @@ export async function processN8nJob(payload: N8nPayload) {
   }
 }
 
-// payload.instructions (F-15) is deliberately ignored: the mock has no LLM and
-// picks from the fixed catalog. The wishes are still stored on the menu and in
+// payload.instructions (F-15) and the F-11 themes/season are deliberately ignored:
+// the mock has no LLM and picks from the fixed catalog. They are still stored in
 // generation_jobs.request. Documented divergence, like the English catalog.
+// F-11 parity that does apply: variety.avoid_names is skipped while anything else
+// is left, and variety.seed drives a random pick (n8n: "Pick unique names").
 async function handleGenerateMenu(
   payload: Extract<N8nPayload, { action: "generate_menu" }>,
 ) {
@@ -65,6 +68,8 @@ async function handleGenerateMenu(
       .filter((name): name is string => Boolean(name)),
   ];
   const assignments = [];
+  const avoidNames = payload.variety?.avoid_names ?? [];
+  const random = mulberry32(((payload.variety?.seed ?? newVarietySeed()) ^ PICK_SALT) >>> 0);
 
   for (const empty of payload.empty) {
     const current = meals.find(
@@ -76,6 +81,8 @@ async function handleGenerateMenu(
       count: 1,
       excludeNames: exclude,
       dietTags: payload.diet_tags,
+      avoidNames,
+      random,
     });
     if (!catalogMeal) continue;
     exclude.push(catalogMeal.name);
