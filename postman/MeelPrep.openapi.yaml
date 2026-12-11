@@ -249,6 +249,13 @@ components:
           type: integer
           minimum: 0
           maximum: 4294967295
+        level:
+          type: integer
+          minimum: 0
+          maximum: 4
+          description: >-
+            F-16. How adventurous: 0 Classic, 1 Mostly classic, 2 Balanced, 3 Adventurous,
+            4 Wild. Stored as menus.variety_level. Optional; missing = no style line.
         themes_version:
           type: integer
           minimum: 1
@@ -401,7 +408,8 @@ components:
         instructions: Quick breakfast, something with lentils
         variety:
           seed: 2718281828
-          themes_version: 1
+          level: 2
+          themes_version: 2
           season: winter
           avoid_names:
             - Jajecznica na maśle ze szczypiorkiem
