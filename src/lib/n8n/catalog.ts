@@ -233,8 +233,13 @@ export function pickCatalogMeals(options: {
   excludeNames: string[];
   dietTags: string[];
   note?: string;
+  /** F-11: names to skip when anything else is left (soft, unlike excludeNames). */
+  avoidNames?: string[];
+  /** F-11: picks a random available meal instead of the first. Returns [0, 1). */
+  random?: () => number;
 }) {
   const excluded = new Set(options.excludeNames.map((name) => name.toLowerCase()));
+  const avoided = new Set((options.avoidNames ?? []).map((name) => name.toLowerCase()));
   const note = options.note?.toLowerCase() ?? "";
 
   let pool = CATALOG_MEALS.filter((meal) => meal.slot === options.slot);
@@ -259,11 +264,14 @@ export function pickCatalogMeals(options: {
   const fallback = CATALOG_MEALS.filter(
     (meal) => meal.slot === options.slot && !excluded.has(meal.name.toLowerCase()),
   );
-  const source = available.length > 0 ? available : fallback;
+  const candidates = available.length > 0 ? available : fallback;
+  const fresh = candidates.filter((meal) => !avoided.has(meal.name.toLowerCase()));
+  const source = fresh.length > 0 ? fresh : candidates;
+  const offset = options.random ? Math.floor(options.random() * source.length) : 0;
 
   const picked: CatalogMeal[] = [];
   for (let i = 0; i < options.count; i += 1) {
-    const meal = source[i % Math.max(source.length, 1)];
+    const meal = source[(offset + i) % Math.max(source.length, 1)];
     if (meal) picked.push(meal);
   }
   return picked;
