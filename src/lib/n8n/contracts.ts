@@ -2,6 +2,7 @@ import {
   MAX_AVOID_NAMES,
   MAX_INSTRUCTIONS_LENGTH,
   MAX_MEAL_NAME_LENGTH,
+  MAX_VARIETY_LEVEL,
 } from "@/lib/constants";
 import type { MealSlot } from "@/lib/types";
 import { SEASONS, type VarietyHints } from "@/lib/variety";
@@ -127,6 +128,10 @@ function isVariety(value: unknown) {
     Number.isInteger(value.seed) &&
     Number(value.seed) >= 0 &&
     Number(value.seed) <= 0xffffffff &&
+    (value.level === undefined ||
+      (Number.isInteger(value.level) &&
+        Number(value.level) >= 0 &&
+        Number(value.level) <= MAX_VARIETY_LEVEL)) &&
     Number.isInteger(value.themes_version) &&
     Number(value.themes_version) > 0 &&
     typeof value.season === "string" &&

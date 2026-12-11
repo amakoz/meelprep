@@ -6,21 +6,24 @@
 // n8n uses the same seed for its random pick among the model's candidates.
 
 import {
+  DEFAULT_VARIETY_LEVEL,
   MAX_AVOID_NAMES,
   MAX_MEAL_NAME_LENGTH,
+  MAX_VARIETY_LEVEL,
   VARIETY_AVOID_DAYS,
 } from "@/lib/constants";
 import type { MealSlot } from "@/lib/types";
 
 /** Bump when the theme lists below change, so old job requests stay explainable. */
-export const VARIETY_THEMES_VERSION = 1;
+export const VARIETY_THEMES_VERSION = 2; // 2 = F-16: cuisines by region, bold themes, twists
 
 export const SEASONS = ["winter", "spring", "summer", "autumn"] as const;
 export type Season = (typeof SEASONS)[number];
 
 type Conflict = "meat" | "fish" | "dairy" | "egg" | "gluten" | "fried";
 
-type Theme = { text: string; has?: Conflict[] };
+/** `bold`: unusual for a Polish family table, left out at the two classic levels (F-16). */
+type Theme = { text: string; has?: Conflict[]; bold?: true };
 
 /** Which diet tags rule out a theme that contains this kind of food. */
 const CONFLICTS: Record<Conflict, string[]> = {
@@ -32,16 +35,27 @@ const CONFLICTS: Record<Conflict, string[]> = {
   fried: ["low_fat"],
 };
 
-const CUISINES: Theme[] = [
+// F-16: cuisines by distance from a Polish family table. The variety level sets
+// how often each group is drawn (CUISINE_WEIGHTS).
+const POLISH_CUISINES: Theme[] = [
   { text: "cuisine: Polish home cooking" },
   { text: "cuisine: Polish, regional or old-fashioned" },
+  { text: "cuisine: Polish, a lighter modern take" },
+];
+
+const NEAR_CUISINES: Theme[] = [
   { text: "cuisine: Italian" },
   { text: "cuisine: Greek" },
   { text: "cuisine: Spanish" },
   { text: "cuisine: French bistro" },
   { text: "cuisine: Hungarian" },
-  { text: "cuisine: Georgian" },
+  { text: "cuisine: Czech" },
   { text: "cuisine: Ukrainian" },
+  { text: "cuisine: Georgian" },
+  { text: "cuisine: Scandinavian" },
+];
+
+const FAR_CUISINES: Theme[] = [
   { text: "cuisine: Turkish" },
   { text: "cuisine: Middle Eastern" },
   { text: "cuisine: Indian" },
@@ -51,9 +65,33 @@ const CUISINES: Theme[] = [
   { text: "cuisine: Japanese" },
   { text: "cuisine: Korean" },
   { text: "cuisine: Mexican" },
-  { text: "cuisine: Scandinavian" },
   { text: "cuisine: North African" },
+  { text: "cuisine: Peruvian" },
+  { text: "cuisine: Caribbean" },
 ];
+
+/** [Polish, near, far] weight per variety level 0…4. */
+const CUISINE_WEIGHTS: [number, number, number][] = [
+  [1, 0, 0],
+  [0.7, 0.3, 0],
+  [0.45, 0.3, 0.25],
+  [0.15, 0.4, 0.45],
+  [0, 0.25, 0.75],
+];
+const CUISINE_GROUPS = [POLISH_CUISINES, NEAR_CUISINES, FAR_CUISINES];
+
+/** Level 4 (Wild) only: a third theme per slot. */
+const TWISTS: Theme[] = [
+  { text: "twist: fusion of two cuisines" },
+  { text: "twist: an ingredient most Poles rarely cook with" },
+  { text: "twist: street food style" },
+  { text: "twist: a bold spice blend" },
+  { text: "twist: something fermented or pickled" },
+  { text: "twist: an unexpected sweet and savoury pairing" },
+];
+
+/** Marker for "draw from the cuisine groups by level weight". */
+const CUISINES: Theme[] = [];
 
 const BREAKFAST_BASES: Theme[] = [
   { text: "main ingredient: eggs", has: ["egg"] },
@@ -63,8 +101,8 @@ const BREAKFAST_BASES: Theme[] = [
   { text: "main ingredient: pancakes, crêpes or fritters", has: ["gluten", "egg"] },
   { text: "main ingredient: cottage cheese or twarożek", has: ["dairy"] },
   { text: "main ingredient: yoghurt or kefir", has: ["dairy"] },
-  { text: "main ingredient: tofu" },
-  { text: "main ingredient: beans, chickpeas or hummus" },
+  { text: "main ingredient: tofu", bold: true },
+  { text: "main ingredient: beans, chickpeas or hummus", bold: true },
   { text: "main ingredient: fruit" },
   { text: "main ingredient: vegetables" },
   { text: "main ingredient: rice or semolina" },
@@ -90,7 +128,7 @@ const DINNER_PROTEINS: Theme[] = [
   { text: "main protein: lentils" },
   { text: "main protein: chickpeas" },
   { text: "main protein: beans" },
-  { text: "main protein: tofu or tempeh" },
+  { text: "main protein: tofu or tempeh", bold: true },
   { text: "main protein: eggs", has: ["egg"] },
   { text: "main protein: cheese", has: ["dairy"] },
   { text: "main protein: mushrooms" },
@@ -146,6 +184,11 @@ export type SlotInspiration = {
 export type VarietyHints = {
   /** Unsigned 32-bit. Drives the theme draw here and the candidate pick in n8n. */
   seed: number;
+  /**
+   * F-16: 0 Classic … 4 Wild (`menus.variety_level`). Steers the theme draw here
+   * and a style line in the n8n prompt. Optional on the wire for older callers.
+   */
+  level?: number;
   themes_version: number;
   season: Season;
   /** Display names planned in the last VARIETY_AVOID_DAYS days, favorites excepted. */
@@ -184,10 +227,18 @@ export function seasonFor(date: Date): Season {
   return "autumn";
 }
 
-function allowed(pool: Theme[], dietTags: string[]) {
+export function normalizeVarietyLevel(value: unknown) {
+  const level = Math.round(Number(value));
+  if (!Number.isFinite(level)) return DEFAULT_VARIETY_LEVEL;
+  return Math.min(MAX_VARIETY_LEVEL, Math.max(0, level));
+}
+
+function allowed(pool: Theme[], dietTags: string[], level: number) {
   const tags = new Set(dietTags);
   const ok = pool.filter(
-    (theme) => !(theme.has ?? []).some((c) => CONFLICTS[c].some((tag) => tags.has(tag))),
+    (theme) =>
+      !(level <= 1 && theme.bold) &&
+      !(theme.has ?? []).some((c) => CONFLICTS[c].some((tag) => tags.has(tag))),
   );
   return ok.length > 0 ? ok : pool;
 }
@@ -201,22 +252,35 @@ function shuffled<T>(items: T[], random: () => number) {
   return out;
 }
 
+function cuisineGroup(level: number, random: () => number) {
+  const weights = CUISINE_WEIGHTS[level];
+  let roll = random();
+  for (let i = 0; i < weights.length; i += 1) {
+    if (weights[i] > 0 && roll < weights[i]) return CUISINE_GROUPS[i];
+    roll -= weights[i];
+  }
+  return CUISINE_GROUPS[weights.findLastIndex((w) => w > 0)];
+}
+
 /**
  * Draws themes for each empty slot. Deterministic for the same seed, slots,
- * diet tags and VARIETY_THEMES_VERSION. Within one run a pool is drawn without
- * replacement, so two dinners on the same menu get different themes.
+ * diet tags, level and VARIETY_THEMES_VERSION. Within one run a pool is drawn
+ * without replacement, so two dinners on the same menu get different themes.
  */
 export function drawInspiration(input: {
   seed: number;
   empty: { slot: MealSlot; position: number }[];
   dietTags: string[];
+  level?: number;
 }): SlotInspiration[] {
+  const level = normalizeVarietyLevel(input.level ?? DEFAULT_VARIETY_LEVEL);
   const random = mulberry32(input.seed);
   const decks = new Map<Theme[], { cards: Theme[]; next: number }>();
-  const draw = (pool: Theme[]) => {
+  const draw = (pool: Theme[]): string => {
+    if (pool === CUISINES) return draw(cuisineGroup(level, random));
     let deck = decks.get(pool);
     if (!deck || deck.next >= deck.cards.length) {
-      deck = { cards: shuffled(allowed(pool, input.dietTags), random), next: 0 };
+      deck = { cards: shuffled(allowed(pool, input.dietTags, level), random), next: 0 };
       decks.set(pool, deck);
     }
     return deck.cards[deck.next++].text;
@@ -225,7 +289,9 @@ export function drawInspiration(input: {
   return input.empty.map(({ slot, position }) => {
     const [first, seconds] = SLOT_POOLS[slot];
     const second = seconds[Math.floor(random() * seconds.length)];
-    return { slot, position, themes: [draw(first), draw(second)] };
+    const themes = [draw(first), draw(second)];
+    if (level === MAX_VARIETY_LEVEL) themes.push(draw(TWISTS));
+    return { slot, position, themes };
   });
 }
 
@@ -254,9 +320,11 @@ export function buildVarietyHints(input: {
   empty: { slot: MealSlot; position: number }[];
   dietTags: string[];
   recentNames: string[];
+  level?: number;
 }): VarietyHints {
   return {
     seed: input.seed >>> 0,
+    level: normalizeVarietyLevel(input.level ?? DEFAULT_VARIETY_LEVEL),
     themes_version: VARIETY_THEMES_VERSION,
     season: seasonFor(input.now),
     avoid_names: normalizeAvoidNames(input.recentNames),

@@ -15,6 +15,17 @@ export const MAX_AVOID_NAMES = 40;
 /** F-11: longest single name in `variety.avoid_names`, same cap n8n uses for meal names. */
 export const MAX_MEAL_NAME_LENGTH = 120;
 
+/** F-16: how classic or adventurous generated meals are. Index = `menus.variety_level`. */
+export const VARIETY_LEVELS = [
+  { label: "Classic", hint: "Familiar Polish home cooking" },
+  { label: "Mostly classic", hint: "Mostly Polish, some European dishes" },
+  { label: "Balanced", hint: "Polish favourites mixed with other cuisines" },
+  { label: "Adventurous", hint: "Dishes from all over the world" },
+  { label: "Wild", hint: "Surprising dishes, fusion and twists" },
+] as const;
+export const MAX_VARIETY_LEVEL = VARIETY_LEVELS.length - 1;
+export const DEFAULT_VARIETY_LEVEL = 2;
+
 export const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: "Breakfast",
   dinner: "Dinner",

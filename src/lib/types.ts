@@ -64,6 +64,8 @@ export type Menu = {
   dietTags: string[];
   /** F-15: the user's wishes for generate_menu. Empty = none. */
   instructions: string;
+  /** F-16: 0 Classic … 4 Wild (VARIETY_LEVELS). */
+  varietyLevel: number;
   approvedAt: string | null;
   archivedAt: string | null;
   createdAt: string;

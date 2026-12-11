@@ -10,7 +10,12 @@ import {
 import { recentJobError } from "@/lib/job-status";
 import { emitN8nJob } from "@/lib/n8n/client";
 import type { PlannerDTO } from "@/lib/types";
-import { avoidSince, buildVarietyHints, newVarietySeed } from "@/lib/variety";
+import {
+  avoidSince,
+  buildVarietyHints,
+  newVarietySeed,
+  normalizeVarietyLevel,
+} from "@/lib/variety";
 import type {
   GenerateMenuPayload,
   GenerateShoppingPayload,
@@ -124,6 +129,8 @@ export type MenuSettingsInput = {
   dietTags: string[];
   /** F-15 wishes. Trimmed and capped here. */
   instructions: string;
+  /** F-16: 0 Classic … 4 Wild. Clamped here. */
+  varietyLevel: number;
 };
 
 export async function persistSettingsAndResize(input: MenuSettingsInput) {
@@ -133,6 +140,7 @@ export async function persistSettingsAndResize(input: MenuSettingsInput) {
     mealsPerSlot: normalizeMealsPerSlot(input.mealsPerSlot),
     dietTags: input.dietTags,
     instructions: normalizeInstructions(input.instructions),
+    varietyLevel: normalizeVarietyLevel(input.varietyLevel),
   });
 }
 
@@ -188,6 +196,7 @@ export async function startGenerateMenu(input: MenuSettingsInput) {
       empty,
       dietTags: input.dietTags,
       recentNames,
+      level: normalizeVarietyLevel(input.varietyLevel),
     }),
     filled,
     empty,
