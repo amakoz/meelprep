@@ -59,11 +59,13 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 
 N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` verified via the Supabase MCP and `MeelPrep - Process job` published on 2026-12-11 (`pnpm n8n activate`, then `pull` → no diff). `pnpm n8n status` (N-11) confirms published = draft for both workflows, and draft = git. **Exercised end to end on 2026-12-11** through the app (dev server :3001 → live n8n → cloud): menu `383337e1…` generate (exec 308/309) → approve → shopping (exec 310/311) in ~25 s. Both jobs `done`, 3 meals linked to recipes, 18 items, 0 duplicates, all with `used_for`, unique `sort_order`, quantities × 4 portions. See `02-n8n-layer.md`.
 
+**F-15 live 2026-12-11:** both workflows pushed and published (`published = draft`, `pull` → no diff). Verified with real Gemini on the cloud (exec 313/315/317): the wishes are followed, diet tags win over a conflicting wish, and a prompt-injection wish is ignored. See [log](log/2026-12-11-F-15-e2e.md).
+
 ## Owner to-do (outside agent permissions)
 
 1. **n8n webhook secret (N-03):** add `MEELPREP_WEBHOOK_SECRET=<same value as N8N_WEBHOOK_SECRET in .env.local>` to `n8n/stack/.env`, then `pnpm n8n:up`. Until then the container runs with the test value an agent set (`dev-webhook-secret`), and any other app secret gets 401.
 2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
-   - **Pending: F-15** `20261211110736_f15_menu_instructions` (adds `menus.instructions`). Until it is on the cloud, any app build that includes F-15 fails to save settings or generate against the cloud ("column instructions does not exist"). The n8n side is backward compatible and is published after the push, followed by an end-to-end run with real Gemini.
+   - ~~**Pending: F-15**~~ ✅ `20261211110736_f15_menu_instructions` pushed by the owner on 2026-12-11 (verified via the Supabase MCP).
 3. ~~**N-06 rollout**~~ ✅ done 2026-12-11 (migration on cloud, workflow published). Kept for reference. **(order matters):** after the N-06 PR is merged, (a) `pnpm exec supabase db push --remote` (adds `mp_shopping_plan` / `mp_write_shopping_list`), (b) `pnpm n8n push n8n/workflows/meelprep-process-job.json` (or ask an agent), (c) `pnpm n8n pull` → no diff. Publishing the workflow before (a) makes every shopping job fail with a PostgREST 404 (the app then restores the menu, nothing is lost).
 
 Done 2026-12-10: n8n `.env` moved to `n8n/stack/` (stack runs from the repo, same volume); Supabase MCP authenticated; cloud linked, 0001–0003 repaired and 0004 pushed (verified: history 0001–0004, lentil stew 80 g / 250 ml, column comment set); `.env.example` committed.
