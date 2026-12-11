@@ -106,7 +106,7 @@ Supersedes the migration clause of D-04. The owner asked for it ("it is just tes
 - **Procedure:**
   1. Run it from a checkout of `develop` that holds the linked state (`supabase/.temp`, i.e. the main folder; worktrees aren't linked).
   2. `pnpm exec supabase db push --remote --dry-run`. It must list **only** the migrations that were just merged.
-  3. `pnpm exec supabase db push --remote`.
+  3. `pnpm exec supabase db push --remote --yes`. CLI 3.6 refuses in agent mode without `--yes` (HostedMutationConsentRequiredError). Pass it only after the dry run in step 2 has shown the expected list.
   4. Verify with `pnpm db:remote:list` and the Supabase MCP `list_migrations`.
   5. Only then publish an n8n workflow that depends on it (the N-06 rule).
   6. Record the push in the log entry.
