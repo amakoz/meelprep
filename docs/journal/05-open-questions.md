@@ -4,10 +4,17 @@ Answer inline (`**Answer (date):** …`) and move the item to "Resolved". Agents
 
 ## Open
 
-_No open questions._
+Raised by the 2026-12-11 roadmap ([`06-roadmap.md`](06-roadmap.md)). Recommended defaults are in _italics_. Agents may plan with them but must not ship behaviour that depends on an unanswered question.
+
+- **Q-11 Custom instructions scope.** Per menu only, or also saved household preferences applied to every generation ("never mushrooms")? Should regenerate inherit the menu's instructions? _Default: per menu in v1, regenerate inherits them, saved preferences later._
+- **Q-12 Variety vs. thrift.** How soon may a meal repeat (days)? Should variety trade off against reusing ingredients (less waste, cheaper shopping)? _Default: no repeat within 7 days. Balanced level reuses ingredients where it can._
+- **Q-14 Favorites depth.** Just list/remove/reuse, or editable recipes (own ingredients, notes, photo, source link)? _Default: list/remove/reuse plus a note._
 
 ## Resolved
 
+- **Q-09 Audience.** Is MeelPrep a personal/family tool, or meant for other users (friends, public, paid)? Decides auth priority (F-04), GDPR handling of calorie/weight data, i18n (Polish only?) and whether LLM cost per user matters. _Default: personal/family tool, Polish only, no body-stat data._ **Answer (2026-12-11):** personal / family tool. Polish only, the demo user is fine for now, no body-stat data stored. F-04 Auth stays "later".
+- **Q-10 Calories.** (a) Informational (show kcal) or a hard generation constraint? (b) Per person or per household? (c) Is ±10–15 % accuracy acceptable? (d) Macros (protein) too, or kcal only? _Default: informational first, one per-person target, kcal + protein, ±15 % OK._ **Answer (2026-12-11):** informational first (F-10a shows estimated kcal per meal/day), a target that steers generation later (F-10b). The target is for **one person** (= one portion). (c) and (d) take the defaults: ±15 % accepted, kcal + protein.
+- **Q-13 Shopping across menus.** Menus are one day. Should `/shopping` merge several menus into one trip (e.g. Mon–Wed), or stay one list per menu until the weekly calendar (F-09)? _Default: one list per menu now. Merge comes with F-09._ **Answer (2026-12-11):** one list per menu. Merging several menus into one trip waits for the weekly calendar (F-09).
 - **Q-01 Export n8n state.** **Answer (2026-12-10):** done by owner (export + API key). Agent kept only MeelPrep workflows (D-05) and wrote the gap analysis (02-n8n-layer.md, G-01…G-13).
 - **Q-02 Which Supabase?** **Answer (2026-12-10):** cloud project MeelPrep `https://afjhnfulkjbfjltsptul.supabase.co`. Owner is open to a local DB/MCP. → D-04: cloud = production (owner pushes migrations), local CLI stack for agents (ports 554xx), read-only Supabase MCP for inspection.
 - **Q-03 LLM provider + output language.** **Answer (2026-12-10):** keep what was used before → D-08 (Gemini, Polish output, `gemini-embedding-001` @1536 for embeddings).

@@ -11,10 +11,19 @@ Before starting a feature: check its dependencies, and add a log entry when done
 | F-04 | Supabase Auth UI | plan | app + DB | R-08 | `current_app_user_id()` already prefers `auth.uid()`. Need a profile row on signup (trigger) and to drop `DEMO_USER_ID` in dal |
 | F-05 | Show job errors and progress in UI | found | app | R-05 | Read `generation_jobs.error`. Today the user sees a generic "No response from n8n" |
 | F-06 | Unit normalization in shopping aggregation | found | n8n (+ mock) | F-02 | Key is `name|unit`, so `200 g` + `0.5 kg` of the same item don't merge. LLM output will make this common |
-| F-07 | Shopping list check-off / share | found | app + DB | — | Needs a `checked boolean` column + migration |
+| F-07 | Shopping list check-off / share | found | app + DB | — | Needs a `checked boolean` column + migration. _Absorbed into F-14 (roadmap 2026-12-11)_ |
 | F-08 | Recipe instructions | plan (out of v1) | n8n + app | F-02 | |
 | F-09 | Weekly calendar | plan (out of v1) | app + DB | R-02 | Big schema change (menus per day) |
-| F-10 | Calories / macros | plan (out of v1) | n8n + DB | F-02 | |
+| F-10 | Calories / macros | plan (out of v1) | n8n + DB | F-02 | Split into S-01 → F-10a (show kcal) → F-10b (daily target). See `06-roadmap.md` §1.3 |
+| F-11 | Meal variety: `avoid_names` from recent menus + seeded `inspiration` themes + random candidate pick | owner 2026-12-11 | contract, dal, n8n, mock, Postman | F-15 (same contract) | LLM seed = repeatability, not variety. Seed drives the app-side theme draw, stored in the job request. `06-roadmap.md` §1.1 |
+| F-12 | App shell + navigation (Plan / Shopping / Favorites) | owner 2026-12-11 | app | — | Keep the in-memory fallback working |
+| F-13 | `/favorites` page: list by slot, search, un-favorite, add to current menu | owner 2026-12-11 | app + repo | F-12 | Editing (notes, own ingredients) waits for Q-14 |
+| F-14 | `/shopping` + `/shopping/[menuId]` with check-off and copy | owner 2026-12-11 | app + DB | F-12 | Absorbs F-07. One list per menu (Q-13). Multi-menu merge comes with F-09 |
+| F-15 | Custom instructions before `generate_menu` (`menus.instructions`, payload `instructions`) | owner 2026-12-11 | migration, contract, app, n8n, mock, Postman | — | ≤ 300 chars, passed as JSON data. Diet tags and output format take precedence |
+| F-16 | Variety level setting (Classic / Balanced / Adventurous) | roadmap | app + DB + n8n | F-11, Q-12 | |
+| S-01 | Spike: calorie data source and accuracy → decision D-12 | owner 2026-12-11 | docs + prototype | — | Compare LLM-per-meal vs LLM-per-ingredient-cached vs USDA. Two-phase AI clash, see roadmap §1.3 |
+
+Roadmap and ordering for F-11…F-16 and S-01: [`06-roadmap.md`](06-roadmap.md).
 
 Pick-up guidance:
 
