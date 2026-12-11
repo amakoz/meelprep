@@ -4,8 +4,10 @@ import {
   CATEGORY_ORDER,
   DEFAULT_MEALS_PER_SLOT,
   DEFAULT_PORTIONS,
+  DEFAULT_VARIETY_LEVEL,
   DEMO_USER_ID,
 } from "@/lib/constants";
+import { normalizeVarietyLevel } from "@/lib/variety";
 import {
   emptyMealFields,
   isNameDirty,
@@ -54,6 +56,7 @@ function toMenu(row: MenuRow): Menu {
     mealsPerSlot: normalizeMealsPerSlot(row.meals_per_slot),
     dietTags: row.diet_tags ?? [],
     instructions: row.instructions ?? "",
+    varietyLevel: normalizeVarietyLevel(row.variety_level ?? DEFAULT_VARIETY_LEVEL),
     approvedAt: row.approved_at,
     archivedAt: row.archived_at,
     createdAt: row.created_at,
@@ -566,9 +569,30 @@ async function insertMealSlots(menuId: string, counts = DEFAULT_MEALS_PER_SLOT) 
   if (error) throw new Error(error.message);
 }
 
+/** F-16: a new draft keeps the variety level of the user's latest menu. */
+async function latestVarietyLevel(userId: string): Promise<number> {
+  const client = sb();
+  if (!client) {
+    const latest = [...getMemoryStore().menus.values()]
+      .filter((menu) => menu.user_id === userId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    return normalizeVarietyLevel(latest?.variety_level ?? DEFAULT_VARIETY_LEVEL);
+  }
+  const { data, error } = await client
+    .from("menus")
+    .select("variety_level")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return normalizeVarietyLevel(data?.variety_level ?? DEFAULT_VARIETY_LEVEL);
+}
+
 async function createDraftMenu(userId: string): Promise<Menu> {
   const id = crypto.randomUUID();
   const now = nowIso();
+  const varietyLevel = await latestVarietyLevel(userId);
   const row: MenuRow = {
     id,
     user_id: userId,
@@ -577,6 +601,7 @@ async function createDraftMenu(userId: string): Promise<Menu> {
     meals_per_slot: { ...DEFAULT_MEALS_PER_SLOT },
     diet_tags: [],
     instructions: "",
+    variety_level: varietyLevel,
     approved_at: null,
     archived_at: null,
     created_at: now,
@@ -597,6 +622,7 @@ async function createDraftMenu(userId: string): Promise<Menu> {
     portions: DEFAULT_PORTIONS,
     meals_per_slot: DEFAULT_MEALS_PER_SLOT,
     diet_tags: [],
+    variety_level: varietyLevel,
   });
   if (error) throw new Error(error.message);
   await insertMealSlots(id);
@@ -753,11 +779,13 @@ export async function saveMenuSettings(input: {
   dietTags: string[];
   /** Already normalized (normalizeInstructions). */
   instructions: string;
+  varietyLevel: number;
 }) {
   await updateMenuRow(input.menuId, {
     portions: Math.max(1, Math.round(input.portions)),
     diet_tags: input.dietTags,
     instructions: input.instructions,
+    variety_level: normalizeVarietyLevel(input.varietyLevel),
   });
   return resizeMenuSlots(input.menuId, input.mealsPerSlot);
 }

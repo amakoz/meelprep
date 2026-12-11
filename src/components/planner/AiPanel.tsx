@@ -3,8 +3,10 @@
 import type { DietTag, MealsPerSlot } from "@/lib/types";
 import {
   MAX_INSTRUCTIONS_LENGTH,
+  MAX_VARIETY_LEVEL,
   MEAL_SLOTS,
   SLOT_LABELS,
+  VARIETY_LEVELS,
 } from "@/lib/constants";
 import { BagIcon, SparkIcon } from "@/components/planner/Icons";
 
@@ -15,11 +17,14 @@ type Props = {
   availableTags: DietTag[];
   /** F-15: wishes for this menu, sent with "Generate empty slots". */
   instructions: string;
+  /** F-16: 0 Classic … 4 Wild. */
+  varietyLevel: number;
   busy: boolean;
   locked?: boolean;
   onPortions: (value: number) => void;
   onCount: (slot: keyof MealsPerSlot, value: number) => void;
   onToggleTag: (slug: string) => void;
+  onVarietyLevel: (level: number) => void;
   onInstructions: (value: string) => void;
   onInstructionsBlur: () => void;
   onGenerate: () => void;
@@ -33,11 +38,13 @@ export function AiPanel({
   dietTags,
   availableTags,
   instructions,
+  varietyLevel,
   busy,
   locked = false,
   onPortions,
   onCount,
   onToggleTag,
+  onVarietyLevel,
   onInstructions,
   onInstructionsBlur,
   onGenerate,
@@ -47,6 +54,7 @@ export function AiPanel({
   const total =
     mealsPerSlot.breakfast + mealsPerSlot.dinner + mealsPerSlot.supper;
   const disabled = busy || locked;
+  const level = VARIETY_LEVELS[varietyLevel] ?? VARIETY_LEVELS[2];
 
   return (
     <aside className="rounded-3xl border border-line bg-card p-5 shadow-sm">
@@ -118,6 +126,44 @@ export function AiPanel({
           })}
         </div>
       </fieldset>
+
+      <div className="mt-5">
+        <div className="flex items-baseline justify-between gap-2 text-xs font-medium text-muted">
+          {locked ? (
+            <span>How adventurous?</span>
+          ) : (
+            <label htmlFor="variety-level">How adventurous?</label>
+          )}
+          <span className="font-semibold text-foreground" data-testid="variety-level-label">
+            {level.label}
+          </span>
+        </div>
+        {!locked && (
+          <>
+            <input
+              id="variety-level"
+              name="varietyLevel"
+              type="range"
+              min={0}
+              max={MAX_VARIETY_LEVEL}
+              step={1}
+              value={varietyLevel}
+              disabled={disabled}
+              aria-valuetext={`${level.label}: ${level.hint}`}
+              onChange={(event) => onVarietyLevel(Number(event.target.value))}
+              className="mt-2 w-full accent-accent disabled:opacity-50"
+            />
+            <div
+              aria-hidden
+              className="flex justify-between text-[11px] text-muted"
+            >
+              <span>{VARIETY_LEVELS[0].label}</span>
+              <span>{VARIETY_LEVELS[MAX_VARIETY_LEVEL].label}</span>
+            </div>
+          </>
+        )}
+        <p className="mt-1 text-[11px] leading-4 text-muted">{level.hint}</p>
+      </div>
 
       <div className="mt-5">
         <div className="flex items-baseline justify-between gap-2 text-xs font-medium text-muted">

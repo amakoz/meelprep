@@ -253,3 +253,21 @@ test("Validate payload: generate_menu variety is optional and bounded (F-11)", (
   assert.equal(validate(menuPayload({ variety: varietyPayload({ inspiration: [{ slot: "lunch", position: 0, themes: [] }] }) })), false);
   assert.equal(validate(menuPayload({ variety: varietyPayload({ inspiration: [{ slot: "dinner", position: 0, themes: ["a", "b", "c", "d"] }] }) })), false);
 });
+
+test("Validate payload: variety.level is optional, an integer 0…4 (F-16)", () => {
+  for (const level of [0, 2, 4]) assert.equal(validate(menuPayload({ variety: varietyPayload({ level }) })), true, `level ${level}`);
+  for (const level of [-1, 5, 1.5, "2", null]) assert.equal(validate(menuPayload({ variety: varietyPayload({ level }) })), false, `level ${level}`);
+});
+
+test("Generate meal names: the prompt states the style level, with a fallback when missing (F-16)", () => {
+  const prompt = processJob.nodes.find((n) => n.name === "Generate meal names").parameters.messages.values[0].content;
+  const line = prompt.split("\n").find((l) => l.startsWith("How adventurous the dishes should be:"));
+  assert.ok(line, "level line exists");
+  const expr = line.slice(line.indexOf("{{") + 2, line.indexOf("}}"));
+  const render = (variety) => new Function("$json", `return (${expr});`)({ request: { variety } });
+  assert.match(render({ level: 0 }), /^0 of 4, classic: familiar Polish/);
+  assert.match(render({ level: 2 }), /^2 of 4, balanced/);
+  assert.match(render({ level: 4 }), /^4 of 4, wild/);
+  assert.equal(render({}), "not set, use your judgement");
+  assert.equal(render(undefined), "not set, use your judgement");
+});

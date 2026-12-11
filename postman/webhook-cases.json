@@ -70,5 +70,17 @@
     "caseSecret": "dev-webhook-secret",
     "expectedStatus": 400,
     "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000022\",\"menu_id\":\"20000000-0000-4000-8000-000000000022\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[\"vegan\"],\"variety\":{\"seed\":0,\"themes_version\":1,\"season\":\"monsoon\",\"avoid_names\":[\"Sałatka grecka z serem feta\"],\"inspiration\":[{\"slot\":\"supper\",\"position\":0,\"themes\":[\"format: cream soup\",\"cuisine: Thai\"]}]},\"filled\":[],\"empty\":[{\"slot\":\"supper\",\"position\":0}]}"
+  },
+  {
+    "case": "variety level classic",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 200,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000023\",\"menu_id\":\"20000000-0000-4000-8000-000000000023\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"variety\":{\"seed\":0,\"level\":0,\"themes_version\":2,\"season\":\"summer\",\"avoid_names\":[],\"inspiration\":[{\"slot\":\"supper\",\"position\":0,\"themes\":[\"format: salad\",\"cuisine: Polish home cooking\"]}]},\"filled\":[],\"empty\":[{\"slot\":\"supper\",\"position\":0}]}"
+  },
+  {
+    "case": "variety level out of range",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 400,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000024\",\"menu_id\":\"20000000-0000-4000-8000-000000000024\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"variety\":{\"seed\":0,\"level\":5,\"themes_version\":2,\"season\":\"summer\",\"avoid_names\":[],\"inspiration\":[{\"slot\":\"supper\",\"position\":0,\"themes\":[\"format: salad\",\"cuisine: Polish home cooking\"]}]},\"filled\":[],\"empty\":[{\"slot\":\"supper\",\"position\":0}]}"
   }
 ]

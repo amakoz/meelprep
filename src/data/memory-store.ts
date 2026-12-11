@@ -49,6 +49,8 @@ export type MenuRow = {
   meals_per_slot: { breakfast: number; dinner: number; supper: number };
   diet_tags: string[];
   instructions: string;
+  /** F-16: 0 Classic … 4 Wild. */
+  variety_level: number;
   approved_at: string | null;
   archived_at: string | null;
   created_at: string;

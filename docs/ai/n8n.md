@@ -29,7 +29,7 @@ Fills **empty** slots with display names only.
   "diet_tags": ["vegetarian"],
   "instructions": "Quick breakfast, something with lentils",
   "variety": {
-    "seed": 2718281828, "themes_version": 1, "season": "winter",
+    "seed": 2718281828, "level": 2, "themes_version": 2, "season": "winter",
     "avoid_names": ["Jajecznica na maśle ze szczypiorkiem"],
     "inspiration": [{ "slot": "dinner", "position": 0, "themes": ["main protein: chickpeas", "cuisine: Indian"] }]
   },
@@ -47,14 +47,15 @@ Fills **empty** slots with display names only.
 | Field | What | Bounds |
 | --- | --- | --- |
 | `seed` | random uint32 per run. The app draws the themes with `mulberry32(seed)`. n8n *Pick unique names* picks with `mulberry32(seed ^ 0x9e3779b9)` | 0…2³²−1 |
-| `themes_version` | version of the theme lists. Bump `VARIETY_THEMES_VERSION` when they change | ≥ 1 |
+| `level` | F-16, optional: 0 Classic, 1 Mostly classic, 2 Balanced, 3 Adventurous, 4 Wild (`menus.variety_level`). Cuisine weights [Polish, European, far]: 0 → 100/0/0, 1 → 70/30/0, 2 → 45/30/25, 3 → 15/40/45, 4 → 0/25/75. Levels 0–1 skip "bold" themes (tofu, hummus); level 4 adds a third "twist" theme per slot. The prompt gets a matching style line ("Keep every candidate within this level"); missing → "not set" | integer 0…4 |
+| `themes_version` | version of the theme lists (2 since F-16). Bump `VARIETY_THEMES_VERSION` when they change | ≥ 1 |
 | `season` | `winter` / `spring` / `summer` / `autumn` (Poland, from the app's clock) | enum |
 | `avoid_names` | display names on the user's menus created in the last 7 days, newest first, without this menu, empty slots and favorites | ≤ 40 × 120 chars |
 | `inspiration` | per empty slot, 2 themes: breakfast = base + style, dinner = protein + cuisine or method, supper = format + cuisine. Themes that clash with diet tags are left out, and a pool isn't repeated within a run | ≤ 3 × 80 chars per slot |
 
 Prompt: Gemini gets the avoid list (do not suggest these or another version of the same core dish), the season and the themes (base most candidates on them; diet tags and wishes win), and returns **5** candidates per slot in no particular order. *Pick unique names* picks at random among unused candidates in tiers: (1) name not in `avoid_names` and dish family (name up to the first preposition, ≤ 3 words, e.g. "jajecznica", "kotlet schabowy") not recent and not already on the menu, (2) name not in `avoid_names`, (3) any unused. A job never fails just because everything was recent. Without `variety` it picks with `Math.random()`.
 
-Mock: skips `avoid_names` while anything else is left and picks with the seed. Themes and season are ignored (no LLM).
+Mock: skips `avoid_names` while anything else is left and picks with the seed. Themes, season and level are ignored (no LLM).
 
 Measure: `pnpm variety:report rows.json [--last 10]` (`scripts/variety-report.mjs`, the SQL to export rows is in its header). Exit code 1 = target missed.
 

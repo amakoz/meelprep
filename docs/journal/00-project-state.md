@@ -1,13 +1,13 @@
 # Project state — snapshot
 
-_Last updated: 2026-12-11 (N-06 live, F-05, F-15, F-11). Update this file whenever a baseline changes._
+_Last updated: 2026-12-11 (N-06 live, F-05, F-15, F-11, F-16). Update this file whenever a baseline changes._
 
 ## Layout (D-03)
 
 Single repo `~/Documents/MeelPrep/meelprep` (github.com/amakoz/meelprep, **public**). The old sibling folder `~/Documents/MeelPrep/n8n/` is retired once its `.env` has moved to `n8n/stack/.env`.
 
 ```
-src/            Next.js 16 app        supabase/   CLI project + migrations 0001–0004, 20261210134710 (N-06), 20261211110736 (F-15)
+src/            Next.js 16 app        supabase/   CLI project + migrations 0001–0004, 20261210134710 (N-06), 20261211110736 (F-15), 20261211151846 (F-16)
 n8n/stack/      n8n docker compose    n8n/workflows/  MeelPrep workflow JSON
 postman/        API contract tests    docs/       plan, ai/, journal/
 ```
@@ -68,6 +68,7 @@ N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` v
 
 1. **n8n webhook secret (N-03):** add `MEELPREP_WEBHOOK_SECRET=<same value as N8N_WEBHOOK_SECRET in .env.local>` to `n8n/stack/.env`, then `pnpm n8n:up`. Until then the container runs with the test value an agent set (`dev-webhook-secret`), and any other app secret gets 401.
 2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
+   - **Pending: F-16** `20261211151846_f16_variety_level` (adds `menus.variety_level`). Until it is on the cloud, any build of `develop` after the F-16 merge fails to create or save menus against the cloud. Then tell an agent: it publishes the n8n change and runs the live check.
    - ~~**Pending: F-15**~~ ✅ `20261211110736_f15_menu_instructions` pushed by the owner on 2026-12-11 (verified via the Supabase MCP).
 3. ~~**N-06 rollout**~~ ✅ done 2026-12-11 (migration on cloud, workflow published). Kept for reference. **(order matters):** after the N-06 PR is merged, (a) `pnpm exec supabase db push --remote` (adds `mp_shopping_plan` / `mp_write_shopping_list`), (b) `pnpm n8n push n8n/workflows/meelprep-process-job.json` (or ask an agent), (c) `pnpm n8n pull` → no diff. Publishing the workflow before (a) makes every shopping job fail with a PostgREST 404 (the app then restores the menu, nothing is lost).
 
