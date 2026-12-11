@@ -1,13 +1,13 @@
 # Project state — snapshot
 
-_Last updated: 2026-12-11 (N-06 live, F-05). Update this file whenever a baseline changes._
+_Last updated: 2026-12-11 (N-06 live, F-05, F-15). Update this file whenever a baseline changes._
 
 ## Layout (D-03)
 
 Single repo `~/Documents/MeelPrep/meelprep` (github.com/amakoz/meelprep, **public**). The old sibling folder `~/Documents/MeelPrep/n8n/` is retired once its `.env` has moved to `n8n/stack/.env`.
 
 ```
-src/            Next.js 16 app        supabase/   CLI project + migrations 0001–0004, 20261210134710 (N-06)
+src/            Next.js 16 app        supabase/   CLI project + migrations 0001–0004, 20261210134710 (N-06), 20261211110736 (F-15)
 n8n/stack/      n8n docker compose    n8n/workflows/  MeelPrep workflow JSON
 postman/        API contract tests    docs/       plan, ai/, journal/
 ```
@@ -63,6 +63,7 @@ N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` v
 
 1. **n8n webhook secret (N-03):** add `MEELPREP_WEBHOOK_SECRET=<same value as N8N_WEBHOOK_SECRET in .env.local>` to `n8n/stack/.env`, then `pnpm n8n:up`. Until then the container runs with the test value an agent set (`dev-webhook-secret`), and any other app secret gets 401.
 2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
+   - **Pending: F-15** `20261211110736_f15_menu_instructions` (adds `menus.instructions`). Until it is on the cloud, any app build that includes F-15 fails to save settings or generate against the cloud ("column instructions does not exist"). The n8n side is backward compatible and is published after the push, followed by an end-to-end run with real Gemini.
 3. ~~**N-06 rollout**~~ ✅ done 2026-12-11 (migration on cloud, workflow published). Kept for reference. **(order matters):** after the N-06 PR is merged, (a) `pnpm exec supabase db push --remote` (adds `mp_shopping_plan` / `mp_write_shopping_list`), (b) `pnpm n8n push n8n/workflows/meelprep-process-job.json` (or ask an agent), (c) `pnpm n8n pull` → no diff. Publishing the workflow before (a) makes every shopping job fail with a PostgREST 404 (the app then restores the menu, nothing is lost).
 
 Done 2026-12-10: n8n `.env` moved to `n8n/stack/` (stack runs from the repo, same volume); Supabase MCP authenticated; cloud linked, 0001–0003 repaired and 0004 pushed (verified: history 0001–0004, lentil stew 80 g / 250 ml, column comment set); `.env.example` committed.

@@ -5,6 +5,9 @@ export const DEMO_USER_ID =
 
 export const MEAL_SLOTS: MealSlot[] = ["breakfast", "dinner", "supper"];
 
+/** F-15: longest wish text for one menu. Also a DB check and part of the webhook contract. */
+export const MAX_INSTRUCTIONS_LENGTH = 300;
+
 export const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: "Breakfast",
   dinner: "Dinner",

@@ -1,5 +1,6 @@
 import {
   DEFAULT_MEALS_PER_SLOT,
+  MAX_INSTRUCTIONS_LENGTH,
   MEAL_SLOTS,
 } from "@/lib/constants";
 import type { MealSlot, MealsPerSlot, MenuStatus, PlannerDTO } from "@/lib/types";
@@ -16,6 +17,12 @@ export function normalizeMealsPerSlot(value: unknown): MealsPerSlot {
     dinner: clampCount(Number(raw.dinner) || DEFAULT_MEALS_PER_SLOT.dinner),
     supper: clampCount(Number(raw.supper) || DEFAULT_MEALS_PER_SLOT.supper),
   };
+}
+
+/** F-15: wishes as stored and sent: trimmed, capped at MAX_INSTRUCTIONS_LENGTH. */
+export function normalizeInstructions(value: unknown) {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, MAX_INSTRUCTIONS_LENGTH).trim();
 }
 
 export function emptyMealFields() {

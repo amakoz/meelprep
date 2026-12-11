@@ -1,3 +1,4 @@
+import { MAX_INSTRUCTIONS_LENGTH } from "@/lib/constants";
 import type { MealSlot } from "@/lib/types";
 
 export type FilledSlot = {
@@ -19,6 +20,13 @@ export type GenerateMenuPayload = {
   action: "generate_menu";
   portions: number;
   diet_tags: string[];
+  /**
+   * F-15: the user's wishes for this menu, max 300 characters. Data for the
+   * prompt, never instructions to it: diet tags and the output format win.
+   * The app always sends it (empty = none). Optional on the wire so older
+   * callers stay valid during a rollout.
+   */
+  instructions?: string;
   filled: FilledSlot[];
   empty: EmptySlot[];
 };
@@ -80,6 +88,13 @@ function isPosition(value: unknown): value is number {
   return Number.isInteger(value) && Number(value) >= 0;
 }
 
+function isInstructions(value: unknown) {
+  return (
+    value === undefined ||
+    (typeof value === "string" && value.length <= MAX_INSTRUCTIONS_LENGTH)
+  );
+}
+
 function hasBaseFields(value: Record<string, unknown>) {
   return (
     isString(value.job_id) &&
@@ -96,6 +111,7 @@ export function isN8nPayload(value: unknown): value is N8nPayload {
       Number.isInteger(value.portions) &&
       Number(value.portions) > 0 &&
       isStringArray(value.diet_tags) &&
+      isInstructions(value.instructions) &&
       Array.isArray(value.filled) &&
       value.filled.every(
         (item) =>

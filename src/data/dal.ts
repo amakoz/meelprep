@@ -2,7 +2,11 @@ import "server-only";
 
 import { cache } from "react";
 import { DEMO_USER_ID } from "@/lib/constants";
-import { isBusy, normalizeMealsPerSlot } from "@/lib/menu-utils";
+import {
+  isBusy,
+  normalizeInstructions,
+  normalizeMealsPerSlot,
+} from "@/lib/menu-utils";
 import { recentJobError } from "@/lib/job-status";
 import { emitN8nJob } from "@/lib/n8n/client";
 import type { PlannerDTO } from "@/lib/types";
@@ -111,17 +115,22 @@ export async function reconcileWaitingMenu(menuId: string) {
   return loadPlanner(DEMO_USER_ID, menuId);
 }
 
-export async function persistSettingsAndResize(input: {
+export type MenuSettingsInput = {
   menuId: string;
   portions: number;
   mealsPerSlot: { breakfast: number; dinner: number; supper: number };
   dietTags: string[];
-}) {
+  /** F-15 wishes. Trimmed and capped here. */
+  instructions: string;
+};
+
+export async function persistSettingsAndResize(input: MenuSettingsInput) {
   await saveMenuSettings({
     menuId: input.menuId,
     portions: input.portions,
     mealsPerSlot: normalizeMealsPerSlot(input.mealsPerSlot),
     dietTags: input.dietTags,
+    instructions: normalizeInstructions(input.instructions),
   });
 }
 
@@ -137,12 +146,7 @@ export async function updateMealDisplayName(mealId: string, displayName: string)
   await renameMeal({ mealId, displayName });
 }
 
-export async function startGenerateMenu(input: {
-  menuId: string;
-  portions: number;
-  mealsPerSlot: { breakfast: number; dinner: number; supper: number };
-  dietTags: string[];
-}) {
+export async function startGenerateMenu(input: MenuSettingsInput) {
   await persistSettingsAndResize(input);
   const meals = await getMenuMeals(input.menuId);
   const empty = meals
@@ -169,6 +173,7 @@ export async function startGenerateMenu(input: {
     action: "generate_menu",
     portions: input.portions,
     diet_tags: input.dietTags,
+    instructions: normalizeInstructions(input.instructions),
     filled,
     empty,
   };

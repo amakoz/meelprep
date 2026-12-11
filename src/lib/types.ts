@@ -62,6 +62,8 @@ export type Menu = {
   portions: number;
   mealsPerSlot: MealsPerSlot;
   dietTags: string[];
+  /** F-15: the user's wishes for generate_menu. Empty = none. */
+  instructions: string;
   approvedAt: string | null;
   archivedAt: string | null;
   createdAt: string;

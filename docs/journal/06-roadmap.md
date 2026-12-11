@@ -100,7 +100,7 @@ Each line is one branch and one PR into `develop` (D-01). Contract changes ride 
 
 | # | Item | Layers | Blocked by |
 | --- | --- | --- | --- |
-| 1 | **F-15** custom instructions for `generate_menu` | migration, contract, app, n8n, mock, Postman | Q-11 (scope only: per-menu v1 can start now) |
+| 1 | ✅ **F-15** custom instructions for `generate_menu` ([log](log/2026-12-11-F-15-menu-instructions.md)). Regenerate inheriting them is F-17 (Q-11) | migration, contract, app, n8n, mock, Postman | Q-11 (scope only: per-menu v1 can start now) |
 | 2 | **F-11** variety: `avoid_names` + seeded `inspiration` + random candidate pick | contract, dal, n8n, mock, Postman | — (after F-15 merges: same contract) |
 | 3 | **F-16** variety level setting (Classic / Balanced / Adventurous) | migration, app, n8n | Q-12 |
 

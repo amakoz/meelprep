@@ -53,6 +53,7 @@ function toMenu(row: MenuRow): Menu {
     portions: row.portions,
     mealsPerSlot: normalizeMealsPerSlot(row.meals_per_slot),
     dietTags: row.diet_tags ?? [],
+    instructions: row.instructions ?? "",
     approvedAt: row.approved_at,
     archivedAt: row.archived_at,
     createdAt: row.created_at,
@@ -517,6 +518,7 @@ async function createDraftMenu(userId: string): Promise<Menu> {
     portions: DEFAULT_PORTIONS,
     meals_per_slot: { ...DEFAULT_MEALS_PER_SLOT },
     diet_tags: [],
+    instructions: "",
     approved_at: null,
     archived_at: null,
     created_at: now,
@@ -691,10 +693,13 @@ export async function saveMenuSettings(input: {
   portions: number;
   mealsPerSlot: ReturnType<typeof normalizeMealsPerSlot>;
   dietTags: string[];
+  /** Already normalized (normalizeInstructions). */
+  instructions: string;
 }) {
   await updateMenuRow(input.menuId, {
     portions: Math.max(1, Math.round(input.portions)),
     diet_tags: input.dietTags,
+    instructions: input.instructions,
   });
   return resizeMenuSlots(input.menuId, input.mealsPerSlot);
 }

@@ -46,7 +46,7 @@ Session refresh: [`src/proxy.ts`](../../src/proxy.ts) (Next.js 16 proxy, not mid
 
 ## Core tables (mental model)
 
-- **menus** — one prep batch; `meals_per_slot` jsonb; `status` drives UI.
+- **menus** — one prep batch; `meals_per_slot` jsonb; `status` drives UI; `instructions` = the user's wishes for `generate_menu` (F-15, `''` = none, check ≤ 300 chars).
 - **menu_meals** — grid cells; `display_name` is canonical for UI and shopping.
 - **recipes** + **recipe_ingredients** + **ingredients** — shared cache for shopping merge.
 - **shopping_lists** / **shopping_list_items** — output; `is_manual` for extras; `used_for` for meal attribution.

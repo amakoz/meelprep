@@ -6,6 +6,12 @@
     "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000011\",\"menu_id\":\"20000000-0000-4000-8000-000000000011\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"filled\":[],\"empty\":[{\"slot\":\"breakfast\",\"position\":0}]}"
   },
   {
+    "case": "valid generate_menu with instructions",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 200,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000017\",\"menu_id\":\"20000000-0000-4000-8000-000000000017\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"instructions\":\"Coś z łososiem, szybkie śniadanie\",\"filled\":[],\"empty\":[{\"slot\":\"breakfast\",\"position\":0}]}"
+  },
+  {
     "case": "valid regenerate_meals",
     "caseSecret": "dev-webhook-secret",
     "expectedStatus": 200,
@@ -34,5 +40,17 @@
     "caseSecret": "dev-webhook-secret",
     "expectedStatus": 400,
     "payload": "{\"action\":\"generate_shopping\",\"job_id\":\"10000000-0000-4000-8000-000000000016\",\"menu_id\":\"20000000-0000-4000-8000-000000000016\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":0,\"meals\":[{\"menu_meal_id\":\"30000000-0000-4000-8000-000000000016\",\"recipe_id\":null,\"display_name\":\"Soup\",\"slot\":\"dinner\"}]}"
+  },
+  {
+    "case": "instructions over 300 chars",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 400,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000018\",\"menu_id\":\"20000000-0000-4000-8000-000000000018\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"instructions\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"filled\":[],\"empty\":[{\"slot\":\"breakfast\",\"position\":0}]}"
+  },
+  {
+    "case": "instructions not a string",
+    "caseSecret": "dev-webhook-secret",
+    "expectedStatus": 400,
+    "payload": "{\"action\":\"generate_menu\",\"job_id\":\"10000000-0000-4000-8000-000000000019\",\"menu_id\":\"20000000-0000-4000-8000-000000000019\",\"user_id\":\"00000000-0000-4000-8000-000000000001\",\"portions\":2,\"diet_tags\":[],\"instructions\":[\"salmon\"],\"filled\":[],\"empty\":[{\"slot\":\"breakfast\",\"position\":0}]}"
   }
 ]

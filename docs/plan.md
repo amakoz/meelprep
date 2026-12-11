@@ -18,6 +18,7 @@ Keep this file aligned with shipped behavior. Mirror significant updates in [`RE
 - [x] Generate sends **empty slots only**; filled favorites preserved
 - [x] Realtime + polling while jobs run; job-aware recovery: waits while the job is alive, recovers on job error or after `JOB_STALE_MS` (default 2 min) without progress, and shows the job's error
 - [x] Job progress and readable errors (F-05): a progress line with the job type and elapsed seconds while busy; raw n8n/LLM errors mapped to readable messages (raw text under *Details*), dismissible, and still shown after a reload for 10 min
+- [x] Wishes for this menu (F-15): a textarea in the AI panel (max 300 characters), saved as `menus.instructions` (`20261211110736_f15_menu_instructions.sql`), sent as `generate_menu.instructions` and shown read-only on approved menus. n8n passes it to Gemini as quoted data, below diet tags and the output format. The mock ignores it
 - [x] Menu history as compact **select** above AI panel
 - [x] **New menu** archives current and **redirects** to `/?menu=<new-id>`
 - [x] **Skip generation** — fully filled draft → **Build shopping list**
@@ -39,7 +40,7 @@ Detailed, prioritized backlogs: [`docs/journal/`](journal/README.md) (refactor R
 - [x] Rebuild the n8n workflow to spec: webhook auth (N-03), job tracking by `job_id` (N-04), regenerate branch (N-05), shopping list (N-06: recipe cache, one-portion ingredients × portions, no duplicates, category order, manual items kept, `used_for`). N-06 goes live after the owner pushes its migration to the cloud, then publishes the workflow
 - [ ] pgvector cache-hit in n8n (embed + search before LLM)
 - [ ] Supabase Auth UI (RLS helper already supports `auth.uid()`)
-- [ ] Roadmap 2026-12-11 ([`journal/06-roadmap.md`](journal/06-roadmap.md)): custom instructions (F-15) and meal variety (F-11); Shopping and Favorites pages (F-12…F-14); calories research → display → daily target (S-01, F-10a/b). Business questions Q-09…Q-14 are open
+- [ ] Roadmap 2026-12-11 ([`journal/06-roadmap.md`](journal/06-roadmap.md)): custom instructions (F-15 ✅) and meal variety (F-11); Shopping and Favorites pages (F-12…F-14); calories research → display → daily target (S-01, F-10a/b). Business questions Q-09…Q-14 are open
 - [ ] Weekly calendar, recipe instructions — out of scope for v1
 
 ## Architecture (summary)
@@ -83,6 +84,7 @@ Two-phase AI: **names during review**, **ingredients after approve**.
 - `revalidatePath("/")` without changing `?menu=` reloads the wrong menu.
 - Favoriting without `0002` fails RLS on `recipes`.
 - n8n PostgREST filters: separate `eq` conditions, not SQL strings.
+- Free-text wishes (F-15) reach the LLM: pass them JSON-quoted as data with explicit precedence, never spliced in as prompt text.
 - Service role never in client bundle.
 - Cloud monitors target only the example mock; scheduled runs must never mutate live n8n/Supabase data.
 - Postman shared assets contain no production webhook secret or service-role key.
