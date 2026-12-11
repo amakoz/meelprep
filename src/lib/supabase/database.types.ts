@@ -81,14 +81,14 @@ isOneToOne: false
                   ]
                 },"menus": {
                   Row: {
-                    "approved_at": string | null,"archived_at": string | null,"created_at": string,"diet_tags": (string)[],"id": string,"instructions": string,"meals_per_slot": NonNullable<Json>,"portions": number,"status": Database["public"]['Enums']["menu_status"],"updated_at": string,"user_id": string
+                    "approved_at": string | null,"archived_at": string | null,"created_at": string,"diet_tags": (string)[],"id": string,"instructions": string,"meals_per_slot": NonNullable<Json>,"portions": number,"status": Database["public"]['Enums']["menu_status"],"updated_at": string,"user_id": string,"variety_level": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"archived_at"?: string | null,"created_at"?: string,"diet_tags"?: (string)[],"id"?: string,"instructions"?: string,"meals_per_slot"?: NonNullable<Json>,"portions"?: number,"status"?: Database["public"]['Enums']["menu_status"],"updated_at"?: string,"user_id": string
+                    "approved_at"?: string | null,"archived_at"?: string | null,"created_at"?: string,"diet_tags"?: (string)[],"id"?: string,"instructions"?: string,"meals_per_slot"?: NonNullable<Json>,"portions"?: number,"status"?: Database["public"]['Enums']["menu_status"],"updated_at"?: string,"user_id": string,"variety_level"?: number
                   }
                   Update: {
-                    "approved_at"?: string | null,"archived_at"?: string | null,"created_at"?: string,"diet_tags"?: (string)[],"id"?: string,"instructions"?: string,"meals_per_slot"?: NonNullable<Json>,"portions"?: number,"status"?: Database["public"]['Enums']["menu_status"],"updated_at"?: string,"user_id"?: string
+                    "approved_at"?: string | null,"archived_at"?: string | null,"created_at"?: string,"diet_tags"?: (string)[],"id"?: string,"instructions"?: string,"meals_per_slot"?: NonNullable<Json>,"portions"?: number,"status"?: Database["public"]['Enums']["menu_status"],"updated_at"?: string,"user_id"?: string,"variety_level"?: number
                   }
                   Relationships: [
                     {
