@@ -101,14 +101,14 @@ Each line is one branch and one PR into `develop` (D-01). Contract changes ride 
 | # | Item | Layers | Blocked by |
 | --- | --- | --- | --- |
 | 1 | ✅ **F-15** custom instructions for `generate_menu` ([log](log/2026-12-11-F-15-menu-instructions.md)). Regenerate inheriting them is F-17 (Q-11) | migration, contract, app, n8n, mock, Postman | Q-11 (scope only: per-menu v1 can start now) |
-| 2 | **F-11** variety: `avoid_names` + seeded `inspiration` + random candidate pick | contract, dal, n8n, mock, Postman | — (after F-15 merges: same contract) |
+| 2 | ✅ **F-11** variety: `avoid_names` + seeded `inspiration` + random candidate pick ([log](log/2026-12-11-F-11-meal-variety.md)) | contract, dal, n8n, mock, Postman | — (after F-15 merges: same contract) |
 | 3 | **F-16** variety level setting (Classic / Balanced / Adventurous) | migration, app, n8n | Q-12 |
 
 Success check for F-11. Exact-name uniqueness is the wrong metric, because the model varies the wording ("Jajecznica na maśle ze szczypiorkiem" / "… z szynką i szczypiorkiem") while serving the same dish. Baseline on the cloud test data (2026-12-11, 7 menus, 22 generated meals): **82 % unique exact names**, yet **5 of 7 breakfasts are jajecznica** and the same schabowy dinner came 3 times. Target: over 10 menus generated in a row with the same settings,
 - no dish family (core dish, e.g. "jajecznica", "kotlet schabowy", "sałatka grecka") above **30 %** of a slot, and
 - no exact name repeated within 7 days (except favorites).
 
-F-11 needs a small measurement script (group by the first noun phrase, or ask the LLM to return a `dish_family` field next to each name).
+F-11 needs a small measurement script (group by the first noun phrase, or ask the LLM to return a `dish_family` field next to each name). _Built 2026-12-11: `scripts/variety-report.mjs` (`pnpm variety:report`), grouping by the name up to the first preposition (≤ 3 words). Same rule in n8n *Pick unique names*. On the cloud baseline it reports FAIL: breakfast "jajecznica" 67 %, supper "sałatka" 45 %, dinner "kotlet schabowy" 36 %, one exact repeat._
 
 ### Phase 2: own pages (~1–2 sprints)
 
