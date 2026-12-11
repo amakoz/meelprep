@@ -3,7 +3,9 @@ import "server-only";
 import { cache } from "react";
 import { DEMO_USER_ID } from "@/lib/constants";
 import { isBusy, normalizeMealsPerSlot } from "@/lib/menu-utils";
+import { recentJobError } from "@/lib/job-status";
 import { emitN8nJob } from "@/lib/n8n/client";
+import type { PlannerDTO } from "@/lib/types";
 import type {
   GenerateMenuPayload,
   GenerateShoppingPayload,
@@ -33,6 +35,15 @@ import {
 export const getPlannerDTO = cache(async (menuId?: string) =>
   loadPlanner(DEMO_USER_ID, menuId),
 );
+
+/**
+ * F-05: a job that failed in the last few minutes, readable, so a reload
+ * doesn't hide why the menu went back to its earlier state.
+ */
+export function getRecentJobError(planner: PlannerDTO) {
+  if (isBusy(planner)) return null;
+  return recentJobError(planner.latestJob, Date.now());
+}
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "n8n request failed";
