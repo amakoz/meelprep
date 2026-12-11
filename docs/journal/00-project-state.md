@@ -60,6 +60,8 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 
 N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` verified via the Supabase MCP and `MeelPrep - Process job` published on 2026-12-11 (`pnpm n8n activate`, then `pull` → no diff). `pnpm n8n status` (N-11) confirms published = draft for both workflows, and draft = git. **Exercised end to end on 2026-12-11** through the app (dev server :3001 → live n8n → cloud): menu `383337e1…` generate (exec 308/309) → approve → shopping (exec 310/311) in ~25 s. Both jobs `done`, 3 meals linked to recipes, 18 items, 0 duplicates, all with `used_for`, unique `sort_order`, quantities × 4 portions. See `02-n8n-layer.md`.
 
+**F-16 live 2026-12-11:** migration pushed by an agent (D-12), both workflows published (`published = draft`, `pull` → no diff). Classic vs Wild clearly different with real Gemini (3 + 1 menus, then the Gemini quota ran out). See [log](log/2026-12-11-F-16-live.md).
+
 **F-11 live 2026-12-11:** both workflows pushed and published (`published = draft`, `pull` → no diff). 10 menus generated in a row on the cloud pass `pnpm variety:report`. See [log](log/2026-12-11-F-11-live.md).
 
 **F-15 live 2026-12-11:** both workflows pushed and published (`published = draft`, `pull` → no diff). Verified with real Gemini on the cloud (exec 313/315/317): the wishes are followed, diet tags win over a conflicting wish, and a prompt-injection wish is ignored. See [log](log/2026-12-11-F-15-e2e.md).
@@ -68,7 +70,7 @@ N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` v
 
 1. **n8n webhook secret (N-03):** add `MEELPREP_WEBHOOK_SECRET=<same value as N8N_WEBHOOK_SECRET in .env.local>` to `n8n/stack/.env`, then `pnpm n8n:up`. Until then the container runs with the test value an agent set (`dev-webhook-secret`), and any other app secret gets 401.
 2. ~~After merging a PR that adds a migration: push it.~~ Since D-12 (2026-12-11) an agent does this after merge (permissions changed by the owner the same day).
-   - **Pending: F-16** `20261211151846_f16_variety_level` (adds `menus.variety_level`). Until it is on the cloud, any build of `develop` after the F-16 merge fails to create or save menus against the cloud. Then tell an agent: it publishes the n8n change and runs the live check.
+   - ~~**Pending: F-16**~~ ✅ `20261211151846_f16_variety_level` pushed by an agent on 2026-12-11 (D-12, first use; verified with `db:remote:list` + Supabase MCP).
    - ~~**Pending: F-15**~~ ✅ `20261211110736_f15_menu_instructions` pushed by the owner on 2026-12-11 (verified via the Supabase MCP).
 3. ~~**N-06 rollout**~~ ✅ done 2026-12-11 (migration on cloud, workflow published). Kept for reference. **(order matters):** after the N-06 PR is merged, (a) `pnpm exec supabase db push --remote` (adds `mp_shopping_plan` / `mp_write_shopping_list`), (b) `pnpm n8n push n8n/workflows/meelprep-process-job.json` (or ask an agent), (c) `pnpm n8n pull` → no diff. Publishing the workflow before (a) makes every shopping job fail with a PostgREST 404 (the app then restores the menu, nothing is lost).
 
