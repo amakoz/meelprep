@@ -48,7 +48,7 @@ Job input (Execute Workflow Trigger, passthrough: the generation_jobs row; reque
      │                        ─► Shopping written? ─yes─► Shopping list written │ ─no─► Job no longer running
      └─ fallback ─► No route yet (no-op; unreachable while the front door validates actions)
 ```
-_Since N-06 (2026-12-10, in git; **live after the owner pushes migration `20261210134710_n06_shopping_rpcs.sql`**, see 00-project-state → Owner to-do)._ The live instance still runs the N-05 shopping branch until then.
+_Since N-06 (2026-12-10). Live since 2026-12-11: migration on cloud, child workflow published._
 Every successful child run ends on a node with ≥1 item, so `Mark job done` always runs. Don't use `alwaysOutputData` on `Run job`: it emits `{}` on success next to the error item, and done would win (found in testing).
 
 ### Gap analysis vs. spec (N-02)

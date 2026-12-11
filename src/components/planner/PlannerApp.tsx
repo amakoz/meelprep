@@ -26,11 +26,20 @@ import { HistoryPanel } from "@/components/planner/HistoryPanel";
 import { PlusIcon } from "@/components/planner/Icons";
 import { ReviewBar } from "@/components/planner/ReviewBar";
 import { ShoppingPanel } from "@/components/planner/ShoppingPanel";
+import {
+  friendlyJobError,
+  jobProgressLabel,
+  type FriendlyError,
+} from "@/lib/job-status";
 import { isBoardFilled, isBusy, isPlanningLocked } from "@/lib/menu-utils";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { MealSlot, MealsPerSlot, MenuMeal, PlannerDTO } from "@/lib/types";
 
-type Props = { initial: PlannerDTO };
+type Props = {
+  initial: PlannerDTO;
+  /** A recent job failure to show on load (computed on the server, F-05). */
+  initialError?: FriendlyError | null;
+};
 
 const POLL_MS = 900;
 
@@ -43,13 +52,16 @@ function formatMenuDate(iso: string) {
   }).format(new Date(iso));
 }
 
-export function PlannerApp({ initial }: Props) {
+export function PlannerApp({ initial, initialError = null }: Props) {
   const router = useRouter();
   const [data, setData] = useState(initial);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [picker, setPicker] = useState<MenuMeal | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorState] = useState<FriendlyError | null>(initialError);
+  // Seconds ticker for the progress line. 0 until the first tick, so the
+  // server and client render the same text.
+  const [now, setNow] = useState(0);
   const [pending, startTransition] = useTransition();
   const settingsTimer = useRef<number | null>(null);
   // Latest menu id for async callbacks (poll, Realtime, transitions).
@@ -67,12 +79,16 @@ export function PlannerApp({ initial }: Props) {
     busyRef.current = busyFlag;
   }, [busyFlag]);
 
+  function setError(value: string | FriendlyError | null) {
+    setErrorState(typeof value === "string" ? { message: value, detail: null } : value);
+  }
+
   function applySnapshot(next: PlannerDTO) {
     const wasBusy = busyRef.current;
     busyRef.current = isBusy(next);
     setData(next);
     if (wasBusy && !busyRef.current && next.latestJob?.status === "error") {
-      setError(next.latestJob.error ?? "Generation failed. Try again.");
+      setError(friendlyJobError(next.latestJob.error));
     }
   }
 
@@ -112,6 +128,12 @@ export function PlannerApp({ initial }: Props) {
     }, POLL_MS);
     return () => window.clearInterval(poll);
   }, [busyFlag, data.menu.id]);
+
+  useEffect(() => {
+    if (!busyFlag) return;
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, [busyFlag]);
 
   useEffect(() => {
     if (!data.usingSupabase) return;
@@ -235,10 +257,37 @@ export function PlannerApp({ initial }: Props) {
         </div>
       </header>
 
-      {error ? (
-        <p className="mb-6 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-danger">
-          {error}
+      {busyFlag ? (
+        <p
+          role="status"
+          className="mb-6 flex items-center gap-2 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-muted"
+        >
+          <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+          {jobProgressLabel(data.latestJob, now || null)}
         </p>
+      ) : error ? (
+        <div
+          role="alert"
+          className="mb-6 flex items-start justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm text-danger"
+        >
+          <div className="min-w-0">
+            <p>{error.message}</p>
+            {error.detail ? (
+              <details className="mt-1 text-xs text-muted">
+                <summary className="cursor-pointer">Details</summary>
+                <p className="mt-1 break-words">{error.detail}</p>
+              </details>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setError(null)}
+            className="shrink-0 rounded-full px-2 text-muted hover:text-foreground"
+          >
+            ×
+          </button>
+        </div>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">

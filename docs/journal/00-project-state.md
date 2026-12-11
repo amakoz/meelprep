@@ -1,6 +1,6 @@
 # Project state — snapshot
 
-_Last updated: 2026-12-10 (foundation PR). Update this file whenever a baseline changes._
+_Last updated: 2026-12-11 (N-06 live, F-05). Update this file whenever a baseline changes._
 
 ## Layout (D-03)
 
@@ -57,13 +57,13 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 
 ## Live n8n workflow health
 
-N-03…N-05 are live. N-06 (shopping) is in git but **not published**: it calls RPCs from migration `20261210134710_n06_shopping_rpcs.sql`, which the cloud doesn't have yet. Until then the live shopping branch still duplicates items on re-run and ignores the recipe cache (G-05…G-08). See `02-n8n-layer.md`.
+N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` verified via the Supabase MCP and `MeelPrep - Process job` published on 2026-12-11 (`pnpm n8n activate`, then `pull` → no diff). Not yet exercised by a real shopping run on the cloud. See `02-n8n-layer.md`.
 
 ## Owner to-do (outside agent permissions)
 
 1. **n8n webhook secret (N-03):** add `MEELPREP_WEBHOOK_SECRET=<same value as N8N_WEBHOOK_SECRET in .env.local>` to `n8n/stack/.env`, then `pnpm n8n:up`. Until then the container runs with the test value an agent set (`dev-webhook-secret`), and any other app secret gets 401.
 2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
-3. **N-06 rollout (order matters):** after the N-06 PR is merged, (a) `pnpm exec supabase db push --remote` (adds `mp_shopping_plan` / `mp_write_shopping_list`), (b) `pnpm n8n push n8n/workflows/meelprep-process-job.json` (or ask an agent), (c) `pnpm n8n pull` → no diff. Publishing the workflow before (a) makes every shopping job fail with a PostgREST 404 (the app then restores the menu, nothing is lost).
+3. ~~**N-06 rollout**~~ ✅ done 2026-12-11 (migration on cloud, workflow published). Kept for reference. **(order matters):** after the N-06 PR is merged, (a) `pnpm exec supabase db push --remote` (adds `mp_shopping_plan` / `mp_write_shopping_list`), (b) `pnpm n8n push n8n/workflows/meelprep-process-job.json` (or ask an agent), (c) `pnpm n8n pull` → no diff. Publishing the workflow before (a) makes every shopping job fail with a PostgREST 404 (the app then restores the menu, nothing is lost).
 
 Done 2026-12-10: n8n `.env` moved to `n8n/stack/` (stack runs from the repo, same volume); Supabase MCP authenticated; cloud linked, 0001–0003 repaired and 0004 pushed (verified: history 0001–0004, lentil stew 80 g / 250 ml, column comment set); `.env.example` committed.
 

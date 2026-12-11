@@ -93,8 +93,8 @@ Each line is one branch and one PR into `develop` (D-01). Contract changes ride 
 
 ### Phase 0: prerequisites (owner + small)
 
-- [ ] Owner: N-06 rollout (cloud `db push` + publish `Process job`). See 00-project-state → Owner to-do.
-- [ ] **F-05** show job errors/progress in the UI. Longer prompts mean more failure modes worth surfacing.
+- [x] Owner: N-06 rollout. Cloud migration verified 2026-12-11 (Supabase MCP), `Process job` published by an agent the same day ([log](log/2026-12-11-F-05-job-progress.md)).
+- [x] **F-05** show job errors/progress in the UI. Longer prompts mean more failure modes worth surfacing.
 
 ### Phase 1: better generation (quick wins, ~1 sprint)
 

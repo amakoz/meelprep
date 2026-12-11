@@ -1,4 +1,4 @@
-import { getPlannerDTO } from "@/data/dal";
+import { getPlannerDTO, getRecentJobError } from "@/data/dal";
 import { PlannerApp } from "@/components/planner/PlannerApp";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +13,8 @@ export default async function Home({
   const initial = await getPlannerDTO(menuId);
   // key: switching menus (New menu redirect, ?menu=, history) remounts the
   // client planner so no local state leaks between menus.
-  return <PlannerApp key={initial.menu.id} initial={initial} />;
+  const initialError = getRecentJobError(initial);
+  return (
+    <PlannerApp key={initial.menu.id} initial={initial} initialError={initialError} />
+  );
 }
