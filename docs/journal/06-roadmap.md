@@ -104,7 +104,11 @@ Each line is one branch and one PR into `develop` (D-01). Contract changes ride 
 | 2 | **F-11** variety: `avoid_names` + seeded `inspiration` + random candidate pick | contract, dal, n8n, mock, Postman | — (after F-15 merges: same contract) |
 | 3 | **F-16** variety level setting (Classic / Balanced / Adventurous) | migration, app, n8n | Q-12 |
 
-Success check for F-11: generate 10 menus in a row with the same settings and count **≥ 80 % unique dinner names** (today: measure first and record the baseline in the log).
+Success check for F-11. Exact-name uniqueness is the wrong metric, because the model varies the wording ("Jajecznica na maśle ze szczypiorkiem" / "… z szynką i szczypiorkiem") while serving the same dish. Baseline on the cloud test data (2026-12-11, 7 menus, 22 generated meals): **82 % unique exact names**, yet **5 of 7 breakfasts are jajecznica** and the same schabowy dinner came 3 times. Target: over 10 menus generated in a row with the same settings,
+- no dish family (core dish, e.g. "jajecznica", "kotlet schabowy", "sałatka grecka") above **30 %** of a slot, and
+- no exact name repeated within 7 days (except favorites).
+
+F-11 needs a small measurement script (group by the first noun phrase, or ask the LLM to return a `dish_family` field next to each name).
 
 ### Phase 2: own pages (~1–2 sprints)
 

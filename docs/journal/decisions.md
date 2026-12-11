@@ -41,6 +41,7 @@ meelprep/
 ## D-04 Database: cloud Supabase is production; agents develop against a local stack (2026-12-10)
 
 - Cloud project **MeelPrep**, ref `afjhnfulkjbfjltsptul`. It holds the real data and is what the app and n8n use today.
+- _Update 2026-12-11 (owner):_ there is **no production yet**. The cloud project and the n8n instance hold test data only, so agents may run real app/n8n flows against them (create, generate, approve, shop) to verify features end to end. Unchanged: the owner applies migrations, agents never write tables outside the app/n8n flows, and agents never read `.env*`. Revisit when a real production exists.
 - Agents: `pnpm db:start` runs a local Supabase (ports **554xx**, so it doesn't clash with the `dbam` stack on 543xx). Write migrations with `pnpm db:migration <name>`, verify with `pnpm db:reset`, regenerate types with `pnpm db:types`.
 - **Only the owner** applies migrations to the cloud (`pnpm exec supabase db push --remote`, after `supabase link`. CLI 3 targets the local stack without `--remote`) once a PR is merged. Agents are denied `db push` / `migration repair`.
 - Agents can inspect the cloud via the **Supabase MCP in read-only mode**, scoped to this project (local MCP registration).
