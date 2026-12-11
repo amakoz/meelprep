@@ -23,7 +23,7 @@ Before starting a feature: check its dependencies, and add a log entry when done
 | ~~F-16~~ ✅ | Variety level setting: "How adventurous?" slider, 0 Classic … 4 Wild | roadmap, owner asked 2026-12-11 | migration, app, contract, n8n, Postman | F-11 | Done 2026-12-11 ([log](log/2026-12-11-F-16-variety-level.md)). Five stops rather than three. Ingredient reuse (thrift) is not part of it: still Q-12 |
 | F-18 | `regenerate_meals` uses `variety` too (avoid list + a theme per replaced meal) | F-11 follow-up 2026-12-11 | contract, dal, n8n, mock, Postman | F-11 | Regenerate keeps "best first" today: with a user note the top candidate is usually what was asked for. Decide whether the note should override the random pick |
 | F-17 | `regenerate_meals` inherits the menu's wishes (`instructions` in its payload + prompt, next to `note`) | F-15 follow-up 2026-12-11 | contract, dal, n8n, Postman | Q-11 | Q-11's default says yes. Not shipped with F-15 because Q-11 is still open |
-| S-01 | Spike: calorie data source and accuracy → decision D-12 | owner 2026-12-11 | docs + prototype | — | Compare LLM-per-meal vs LLM-per-ingredient-cached vs USDA. Two-phase AI clash, see roadmap §1.3 |
+| S-01 | Spike: calorie data source and accuracy → a decision record (next free D-id) | owner 2026-12-11 | docs + prototype | — | Compare LLM-per-meal vs LLM-per-ingredient-cached vs USDA. Two-phase AI clash, see roadmap §1.3 |
 
 Roadmap and ordering for F-11…F-16 and S-01: [`06-roadmap.md`](06-roadmap.md).
 

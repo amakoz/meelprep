@@ -27,7 +27,7 @@ pnpm dev
 
 - Package manager: **pnpm** only (not npm).
 - Default dev URL is often **3001** if 3000 is taken.
-- Database: **cloud Supabase is production** (owner applies migrations). Agents develop against the local stack: `pnpm db:start` (ports 554xx) applies `supabase/migrations/*` in order; `pnpm db:reset` re-applies; `pnpm db:types` regenerates `database.types.ts`. Point `.env.local` at the local API URL/keys from `pnpm db:status` when testing schema changes.
+- Database: **cloud Supabase holds test data** (no production yet). Agents push **merged** migrations to it themselves (D-12: `--dry-run` first, verify after). Agents develop against the local stack: `pnpm db:start` (ports 554xx) applies `supabase/migrations/*` in order; `pnpm db:reset` re-applies; `pnpm db:types` regenerates `database.types.ts`. Point `.env.local` at the local API URL/keys from `pnpm db:status` when testing schema changes.
 - n8n: `pnpm n8n:up` (stack in `n8n/stack/`), then `pnpm n8n status`. See [`n8n/README.md`](n8n/README.md).
 - Without Supabase env, `src/data/repo.ts` falls back to an in-memory store (UI still works).
 
@@ -166,7 +166,7 @@ Agent smoke notes (learned the hard way, see `docs/journal/log/2026-12-11-N-11-n
 - Replace `src/app/page.tsx` with unrelated templates.
 - Commit `.env.local`, `n8n/stack/.env`, service role keys, or agent/editor tool config (`.claude/`, `.mcp.json`, `.cursor/settings.json`).
 - Read or print `.env*` files. Refer to variables by name.
-- Apply migrations to the cloud project (`supabase db push`), or write to cloud tables outside the app/n8n flows. Use the local stack.
+- Push migrations to the cloud from an unmerged branch, skip the `--dry-run`, or run `migration repair` / `db reset` against the cloud (D-12). Write to cloud tables outside the app/n8n flows. Develop against the local stack.
 - Delete Docker volumes (`down -v`, `docker volume rm`). `n8n_n8n-data` holds the n8n encryption key.
 - Edit a migration that's already merged. Add a new one (`pnpm db:migration <name>`).
 - Use `npm install` / `npm` scripts.

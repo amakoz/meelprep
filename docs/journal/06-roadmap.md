@@ -122,7 +122,7 @@ F-11 needs a small measurement script (group by the first noun phrase, or ask th
 
 | # | Item | Layers | Blocked by |
 | --- | --- | --- | --- |
-| 7 | **S-01** spike: nutrition source and accuracy, decision record D-12 | docs + prototype | — (Q-09, Q-10 answered) |
+| 7 | **S-01** spike: nutrition source and accuracy, a decision record (next free D-id) | docs + prototype | — (Q-09, Q-10 answered) |
 | 8 | **F-10a** kcal/macros per ingredient → per meal / day / person, shown after shopping | migration, n8n RPC, mock, app | S-01 |
 | 9 | **F-10b** daily kcal target in settings, estimated kcal at name time, tolerance and re-try | contract, n8n, app | F-10a |
 
@@ -145,5 +145,5 @@ Phase 2 is app-only and can run in parallel with phase 1 (different files, no co
 
 - Every contract change: `contracts.ts` + `isN8nPayload` + n8n *Validate payload* + `postman/` OpenAPI and suites + mock, in one PR. Newman must be green.
 - Every new prompt field is passed as JSON data, never concatenated as instructions (prompt injection).
-- New tables/columns: a new timestamped migration + `pnpm db:types`. The owner pushes to the cloud after merge.
+- New tables/columns: a new timestamped migration + `pnpm db:types`. An agent pushes it to the cloud after merge (D-12).
 - Docs duty: README, `docs/plan.md`, `docs/ai/` in the same PR.

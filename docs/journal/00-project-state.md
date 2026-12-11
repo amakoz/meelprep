@@ -40,7 +40,7 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 | n8n-mcp 2.106.0 | `claude mcp add --scope local n8n-mcp -- node <repo>/n8n/scripts/mcp.mjs` | Node docs/validation + workflow mgmt, telemetry off |
 | Supabase MCP (official) | `claude mcp add --scope local --transport http supabase "https://mcp.supabase.com/mcp?project_ref=afjhnfulkjbfjltsptul&read_only=true"` | **Read-only** cloud inspection. Needs `/mcp` OAuth once |
 | Local Supabase | `pnpm db:start` | Full read/write for migrations and tests |
-| Guardrails | `.claude/settings.local.json` deny rules | No push to main, no `gh pr merge --admin`, no protection edits, no cloud `db push`/`migration repair`, no Docker volume deletion |
+| Guardrails | `.claude/settings.local.json` deny rules | No push to main, no `gh pr merge --admin`, no protection edits, no cloud `migration repair` / `db reset`; cloud `db push` of merged migrations allowed since D-12, no Docker volume deletion |
 
 ## Baselines (2026-12-10)
 
@@ -67,7 +67,7 @@ N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` v
 ## Owner to-do (outside agent permissions)
 
 1. **n8n webhook secret (N-03):** add `MEELPREP_WEBHOOK_SECRET=<same value as N8N_WEBHOOK_SECRET in .env.local>` to `n8n/stack/.env`, then `pnpm n8n:up`. Until then the container runs with the test value an agent set (`dev-webhook-secret`), and any other app secret gets 401.
-2. After merging a PR that adds a migration: `pnpm exec supabase db push --remote`, then `pnpm db:remote:list`.
+2. ~~After merging a PR that adds a migration: push it.~~ Since D-12 (2026-12-11) an agent does this after merge (permissions changed by the owner the same day).
    - **Pending: F-16** `20261211151846_f16_variety_level` (adds `menus.variety_level`). Until it is on the cloud, any build of `develop` after the F-16 merge fails to create or save menus against the cloud. Then tell an agent: it publishes the n8n change and runs the live check.
    - ~~**Pending: F-15**~~ ✅ `20261211110736_f15_menu_instructions` pushed by the owner on 2026-12-11 (verified via the Supabase MCP).
 3. ~~**N-06 rollout**~~ ✅ done 2026-12-11 (migration on cloud, workflow published). Kept for reference. **(order matters):** after the N-06 PR is merged, (a) `pnpm exec supabase db push --remote` (adds `mp_shopping_plan` / `mp_write_shopping_list`), (b) `pnpm n8n push n8n/workflows/meelprep-process-job.json` (or ask an agent), (c) `pnpm n8n pull` → no diff. Publishing the workflow before (a) makes every shopping job fail with a PostgREST 404 (the app then restores the menu, nothing is lost).
