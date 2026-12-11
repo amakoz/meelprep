@@ -22,34 +22,83 @@ function run(nodeName, request, llm) {
   return new Function("$", codeOf(nodeName))($).map((item) => item.json);
 }
 
-test("Pick unique names: skips names on the menu and in this run, case/space-insensitive", () => {
-  const out = run(
-    "Pick unique names",
-    {
-      filled: [{ name: "Owsianka z owocami" }],
-      empty: [
-        { slot: "breakfast", position: 1 },
-        { slot: "dinner", position: 0 },
-        { slot: "dinner", position: 1 },
-        { slot: "supper", position: 0 },
-      ],
-    },
-    "```json\n" +
-      JSON.stringify({
-        meals: [
-          { slot: "breakfast", position: 1, candidates: ["  owsianka  Z owocami", "Jajecznica", "Tost"] },
-          { slot: "dinner", position: 0, candidates: ["Pierogi ruskie", "Bigos"] },
-          { slot: "dinner", position: 1, candidates: ["pierogi ruskie", "JAJECZNICA", "Bigos"] },
-          { slot: "supper", position: 0, candidates: [] },
-        ],
-      }) +
-      "\n```",
-  );
-  assert.deepEqual(out, [
-    { slot: "breakfast", position: 1, name: "Jajecznica" },
-    { slot: "dinner", position: 0, name: "Pierogi ruskie" },
-    { slot: "dinner", position: 1, name: "Bigos" },
+const pickRequest = (variety) => ({
+  filled: [{ name: "Owsianka z owocami" }],
+  empty: [
+    { slot: "breakfast", position: 1 },
+    { slot: "dinner", position: 0 },
+    { slot: "dinner", position: 1 },
+    { slot: "supper", position: 0 },
+  ],
+  ...(variety ? { variety } : {}),
+});
+const pickResponse =
+  "```json\n" +
+  JSON.stringify({
+    meals: [
+      { slot: "breakfast", position: 1, candidates: ["  owsianka  Z owocami", "Jajecznica", "Tost"] },
+      { slot: "dinner", position: 0, candidates: ["Pierogi ruskie", "Bigos"] },
+      { slot: "dinner", position: 1, candidates: ["pierogi ruskie", "JAJECZNICA", "Bigos"] },
+      { slot: "supper", position: 0, candidates: [] },
+    ],
+  }) +
+  "\n```";
+const variety = (seed, avoid_names = []) => ({ seed, themes_version: 1, season: "winter", avoid_names, inspiration: [] });
+
+test("Pick unique names: skips names on the menu and in this run, case/space-insensitive (any seed)", () => {
+  const seen = new Set();
+  for (let seed = 0; seed < 200; seed += 1) {
+    const out = run("Pick unique names", pickRequest(variety(seed)), pickResponse);
+    assert.deepEqual(out.map((o) => `${o.slot}:${o.position}`), ["breakfast:1", "dinner:0", "dinner:1"], "supper has no candidates");
+    const names = out.map((o) => o.name.toLowerCase());
+    assert.equal(new Set(names).size, 3, `unique names for seed ${seed}`);
+    assert.ok(!names.includes("owsianka z owocami"));
+    assert.ok(["Jajecznica", "Tost"].includes(out[0].name));
+    seen.add(out[0].name);
+  }
+  assert.deepEqual([...seen].sort(), ["Jajecznica", "Tost"], "F-11: the pick is random, not always the first");
+});
+
+test("Pick unique names: the same seed gives the same pick (replayable, F-11)", () => {
+  const a = run("Pick unique names", pickRequest(variety(12345)), pickResponse);
+  const b = run("Pick unique names", pickRequest(variety(12345)), pickResponse);
+  assert.deepEqual(a, b);
+  assert.ok(run("Pick unique names", pickRequest(), pickResponse).length === 3, "works without variety (older callers)");
+});
+
+test("Pick unique names: skips recent names and their dish family while anything else is left (F-11)", () => {
+  const req = (candidates, avoid) => [
+    { filled: [], empty: [{ slot: "breakfast", position: 0 }], variety: variety(7, avoid) },
+    { meals: [{ slot: "breakfast", position: 0, candidates }] },
+  ];
+  const avoid = ["Jajecznica na maśle ze szczypiorkiem"];
+  for (let seed = 0; seed < 50; seed += 1) {
+    const [request, llm] = req(["Jajecznica z boczkiem", "Owsianka z jabłkiem", "jajecznica na maśle ze szczypiorkiem"], avoid);
+    request.variety.seed = seed;
+    assert.deepEqual(run("Pick unique names", request, llm), [{ slot: "breakfast", position: 0, name: "Owsianka z jabłkiem" }]);
+  }
+  // Only the same family left → a new name of that family beats the exact recent name.
+  assert.deepEqual(run("Pick unique names", ...req(["Jajecznica na maśle ze szczypiorkiem", "Jajecznica z boczkiem"], avoid)), [
+    { slot: "breakfast", position: 0, name: "Jajecznica z boczkiem" },
   ]);
+  // Only recent names left → still fills the slot rather than failing the job.
+  assert.deepEqual(run("Pick unique names", ...req(["Jajecznica na maśle ze szczypiorkiem"], avoid)), [
+    { slot: "breakfast", position: 0, name: "Jajecznica na maśle ze szczypiorkiem" },
+  ]);
+});
+
+test("Pick unique names: a second slot avoids the family already picked in this run (F-11)", () => {
+  for (let seed = 0; seed < 50; seed += 1) {
+    const out = run(
+      "Pick unique names",
+      { filled: [], empty: [{ slot: "dinner", position: 0 }, { slot: "dinner", position: 1 }], variety: variety(seed) },
+      { meals: [
+        { slot: "dinner", position: 0, candidates: ["Kotlet schabowy z ziemniakami"] },
+        { slot: "dinner", position: 1, candidates: ["Kotlet schabowy z kaszą", "Gulasz wołowy"] },
+      ] },
+    );
+    assert.deepEqual(out.map((o) => o.name), ["Kotlet schabowy z ziemniakami", "Gulasz wołowy"]);
+  }
 });
 
 test("Pick unique names: throws on invalid JSON or when nothing is usable", () => {
@@ -177,4 +226,30 @@ test("Validate payload: generate_menu instructions are optional, a string of at 
   assert.equal(validate(menuPayload({ instructions: "x".repeat(301) })), false);
   assert.equal(validate(menuPayload({ instructions: null })), false);
   assert.equal(validate(menuPayload({ instructions: ["salmon"] })), false);
+});
+
+const varietyPayload = (extra = {}) => ({
+  seed: 4294967295,
+  themes_version: 1,
+  season: "winter",
+  avoid_names: ["Jajecznica na maśle"],
+  inspiration: [{ slot: "dinner", position: 0, themes: ["main protein: lentils", "cuisine: Indian"] }],
+  ...extra,
+});
+
+test("Validate payload: generate_menu variety is optional and bounded (F-11)", () => {
+  assert.equal(validate(menuPayload({ variety: varietyPayload() })), true);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ avoid_names: [], inspiration: [] }) })), true);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ avoid_names: Array(40).fill("x".repeat(120)) }) })), true);
+  assert.equal(validate(menuPayload({ variety: null })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ seed: -1 }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ seed: 2 ** 32 }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ seed: 1.5 }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ themes_version: 0 }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ season: "monsoon" }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ avoid_names: Array(41).fill("x") }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ avoid_names: ["x".repeat(121)] }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ avoid_names: "Bigos" }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ inspiration: [{ slot: "lunch", position: 0, themes: [] }] }) })), false);
+  assert.equal(validate(menuPayload({ variety: varietyPayload({ inspiration: [{ slot: "dinner", position: 0, themes: ["a", "b", "c", "d"] }] }) })), false);
 });
