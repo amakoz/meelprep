@@ -8,6 +8,13 @@ export const MEAL_SLOTS: MealSlot[] = ["breakfast", "dinner", "supper"];
 /** F-15: longest wish text for one menu. Also a DB check and part of the webhook contract. */
 export const MAX_INSTRUCTIONS_LENGTH = 300;
 
+/** F-11: meals planned in the last N days are sent as `avoid_names` (favorites excepted). */
+export const VARIETY_AVOID_DAYS = 7;
+/** F-11: cap on `variety.avoid_names` (most recent first). Also part of the webhook contract. */
+export const MAX_AVOID_NAMES = 40;
+/** F-11: longest single name in `variety.avoid_names`, same cap n8n uses for meal names. */
+export const MAX_MEAL_NAME_LENGTH = 120;
+
 export const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: "Breakfast",
   dinner: "Dinner",
