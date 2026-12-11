@@ -185,6 +185,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
     portions: number;
     mealsPerSlot: MealsPerSlot;
     dietTags: string[];
+    varietyLevel: number;
   }) {
     if (locked) return;
     setData((current) => ({
@@ -194,6 +195,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
         portions: next.portions,
         mealsPerSlot: next.mealsPerSlot,
         dietTags: next.dietTags,
+        varietyLevel: next.varietyLevel,
       },
     }));
     if (busyFlag) return;
@@ -219,6 +221,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
         portions: data.menu.portions,
         mealsPerSlot: data.menu.mealsPerSlot,
         dietTags: data.menu.dietTags,
+        varietyLevel: data.menu.varietyLevel,
         instructions,
       });
       await refresh();
@@ -236,6 +239,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
   const portions = data.menu.portions;
   const mealsPerSlot = data.menu.mealsPerSlot;
   const dietTags = data.menu.dietTags;
+  const varietyLevel = data.menu.varietyLevel;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6">
@@ -330,20 +334,24 @@ export function PlannerApp({ initial, initialError = null }: Props) {
             canSkipToShop={canSkipToShop}
             onPortions={(value) => {
               const next = Math.max(1, value || 1);
-              queueSettings({ portions: next, mealsPerSlot, dietTags });
+              queueSettings({ portions: next, mealsPerSlot, dietTags, varietyLevel });
             }}
             onCount={(slot, value) => {
               const next = {
                 ...mealsPerSlot,
                 [slot]: Math.min(6, Math.max(1, value || 1)),
               };
-              queueSettings({ portions, mealsPerSlot: next, dietTags });
+              queueSettings({ portions, mealsPerSlot: next, dietTags, varietyLevel });
             }}
             onToggleTag={(slug) => {
               const next = dietTags.includes(slug)
                 ? dietTags.filter((tag) => tag !== slug)
                 : [...dietTags, slug];
-              queueSettings({ portions, mealsPerSlot, dietTags: next });
+              queueSettings({ portions, mealsPerSlot, dietTags: next, varietyLevel });
+            }}
+            varietyLevel={varietyLevel}
+            onVarietyLevel={(level) => {
+              queueSettings({ portions, mealsPerSlot, dietTags, varietyLevel: level });
             }}
             onGenerate={() => {
               setError(null);
@@ -353,6 +361,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
                   portions,
                   mealsPerSlot,
                   dietTags,
+                  varietyLevel,
                   instructions,
                 });
                 if (result && "error" in result) setError(result.error);
@@ -367,6 +376,7 @@ export function PlannerApp({ initial, initialError = null }: Props) {
                   portions,
                   mealsPerSlot,
                   dietTags,
+                  varietyLevel,
                   instructions,
                 });
                 const result = await approveMenuAction(data.menu.id);
