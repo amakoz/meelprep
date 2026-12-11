@@ -20,4 +20,4 @@
 
 - [ ] README / `docs/plan.md` / `docs/ai/*` updated where behavior, schema, env or contracts changed
 - [ ] Journal: log entry added, backlog item ticked, `00-project-state.md` baselines updated if changed
-- [ ] New migration? Owner must run `pnpm exec supabase db push --remote` after merge (say so here)
+- [ ] New migration? After merge: `pnpm exec supabase db push --remote --dry-run`, then push, then `pnpm db:remote:list` (D-12, say so here)

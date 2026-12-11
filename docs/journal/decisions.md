@@ -43,7 +43,7 @@ meelprep/
 - Cloud project **MeelPrep**, ref `afjhnfulkjbfjltsptul`. It holds the real data and is what the app and n8n use today.
 - _Update 2026-12-11 (owner):_ there is **no production yet**. The cloud project and the n8n instance hold test data only, so agents may run real app/n8n flows against them (create, generate, approve, shop) to verify features end to end. Unchanged: the owner applies migrations, agents never write tables outside the app/n8n flows, and agents never read `.env*`. Revisit when a real production exists.
 - Agents: `pnpm db:start` runs a local Supabase (ports **554xx**, so it doesn't clash with the `dbam` stack on 543xx). Write migrations with `pnpm db:migration <name>`, verify with `pnpm db:reset`, regenerate types with `pnpm db:types`.
-- **Only the owner** applies migrations to the cloud (`pnpm exec supabase db push --remote`, after `supabase link`. CLI 3 targets the local stack without `--remote`) once a PR is merged. Agents are denied `db push` / `migration repair`.
+- ~~**Only the owner** applies migrations to the cloud~~ _Superseded by D-12 (2026-12-11): agents push merged migrations while the cloud is test data._ Original: (`pnpm exec supabase db push --remote`, after `supabase link`. CLI 3 targets the local stack without `--remote`) once a PR is merged. Agents are denied `db push` / `migration repair`.
 - Agents can inspect the cloud via the **Supabase MCP in read-only mode**, scoped to this project (local MCP registration).
 - New migrations get timestamp names from the CLI (`supabase migration new`), which avoids number clashes between parallel agent branches. `0001`–`0004` keep their names (they sort before timestamps).
 - n8n can target the local DB through a second Supabase credential (`http://host.docker.internal:55421`) for destructive tests.
@@ -97,3 +97,19 @@ meelprep/
 - The Supabase URL is written in the two HTTP Request nodes (the credential doesn't expose its host to other nodes). It's the public project URL, not a secret. Test copies rewrite it to the local stack.
 - Deploy order: migration on the cloud first, then publish the workflow (00-project-state → Owner to-do).
 - This is the shopping slice of R-06. The mock keeps its TypeScript writes until R-06 moves it onto the same RPCs.
+
+## D-12 Agents push merged migrations to the cloud while it is test data (2026-12-11, owner)
+
+Supersedes the migration clause of D-04. The owner asked for it ("it is just test env so there is no risk"), changed the agent permissions on this machine, and told the agent to write this rule.
+
+- **Allowed:** an agent pushes migrations to the cloud project (`afjhnfulkjbfjltsptul`) once their PR is **merged into `develop`**. The CLI is linked and authenticates with the owner's stored login (it creates a temporary login role), so no DB password is needed.
+- **Procedure:**
+  1. Run it from a checkout of `develop` that holds the linked state (`supabase/.temp`, i.e. the main folder; worktrees aren't linked).
+  2. `pnpm exec supabase db push --remote --dry-run`. It must list **only** the migrations that were just merged.
+  3. `pnpm exec supabase db push --remote`.
+  4. Verify with `pnpm db:remote:list` and the Supabase MCP `list_migrations`.
+  5. Only then publish an n8n workflow that depends on it (the N-06 rule).
+  6. Record the push in the log entry.
+- **Still not allowed:** `migration repair`, `db reset` against the cloud (`--linked` / `--db-url`), pushing migrations from an unmerged branch, `--include-all` (out-of-order history) without asking, editing a merged migration, and writing cloud tables outside the app/n8n flows (D-04).
+- **Enforcement** (`.claude/settings.local.json`, per machine, D-05): the `db push` denies are removed, `Bash(pnpm exec supabase db push --remote*)` is allowed, `migration repair` stays denied, and cloud `db reset --linked` / `--db-url` are denied. The CLI prints `production` as the environment of this project. That's a Supabase label, not this project's status.
+- **Revisit** when a real production exists: then migrations go back to the owner (or to CI with a review gate).
