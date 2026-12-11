@@ -147,3 +147,34 @@ test("Build shopping write: throws on invalid JSON or a meal without ingredients
   assert.throws(() => buildShopping(plan, "not json"), /valid JSON/);
   assert.throws(() => buildShopping(plan, { meals: [{ menu_meal_id: "other", ingredients: [] }] }), /no ingredients for: Gulasz/);
 });
+
+// Front door: `Validate payload` in the Generate menu workflow mirrors isN8nPayload().
+const generateMenu = workflow("meelprep-generate-menu.json");
+function validate(body) {
+  const node = generateMenu.nodes.find((n) => n.name === "Validate payload");
+  assert.ok(node, 'node "Validate payload" exists');
+  const $input = { all: () => [{ json: { body } }] };
+  return new Function("$input", node.parameters.jsCode)($input)[0].json.payload_valid;
+}
+
+const menuPayload = (extra = {}) => ({
+  job_id: "j1",
+  menu_id: "m1",
+  user_id: "u1",
+  action: "generate_menu",
+  portions: 4,
+  diet_tags: [],
+  filled: [],
+  empty: [{ slot: "dinner", position: 0 }],
+  ...extra,
+});
+
+test("Validate payload: generate_menu instructions are optional, a string of at most 300 chars (F-15)", () => {
+  assert.equal(validate(menuPayload()), true, "missing = no wishes");
+  assert.equal(validate(menuPayload({ instructions: "" })), true);
+  assert.equal(validate(menuPayload({ instructions: "coś z łososiem" })), true);
+  assert.equal(validate(menuPayload({ instructions: "x".repeat(300) })), true);
+  assert.equal(validate(menuPayload({ instructions: "x".repeat(301) })), false);
+  assert.equal(validate(menuPayload({ instructions: null })), false);
+  assert.equal(validate(menuPayload({ instructions: ["salmon"] })), false);
+});
