@@ -57,7 +57,7 @@ postman/        API contract tests    docs/       plan, ai/, journal/
 
 ## Live n8n workflow health
 
-N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` verified via the Supabase MCP and `MeelPrep - Process job` published on 2026-12-11 (`pnpm n8n activate`, then `pull` → no diff). `pnpm n8n status` (N-11) confirms published = draft for both workflows, and draft = git. Not yet exercised by a real shopping run on the cloud. See `02-n8n-layer.md`.
+N-03…N-06 are live. N-06: cloud migration `20261210134710_n06_shopping_rpcs` verified via the Supabase MCP and `MeelPrep - Process job` published on 2026-12-11 (`pnpm n8n activate`, then `pull` → no diff). `pnpm n8n status` (N-11) confirms published = draft for both workflows, and draft = git. **Exercised end to end on 2026-12-11** through the app (dev server :3001 → live n8n → cloud): menu `383337e1…` generate (exec 308/309) → approve → shopping (exec 310/311) in ~25 s. Both jobs `done`, 3 meals linked to recipes, 18 items, 0 duplicates, all with `used_for`, unique `sort_order`, quantities × 4 portions. See `02-n8n-layer.md`.
 
 ## Owner to-do (outside agent permissions)
 
