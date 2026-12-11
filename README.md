@@ -11,7 +11,7 @@ MeelPrep is a portfolio project for **AI automation / full-stack** roles. It sho
 **What the user does**
 
 1. Set portions, how many breakfasts / dinners / suppers they need, and diet tags (vegetarian, high protein, gluten free, and so on).
-2. Optionally fill slots from favorites or type a dish name, and write **wishes for this menu** (“something with salmon, quick breakfasts”, up to 300 characters). AI is asked only for the empty slots. The wishes are saved with the menu, so history shows what was asked. Generation avoids dishes planned in the last 7 days (favorites may come back), and each slot gets a random theme (cuisine, main protein, cooking method) plus a season hint, so repeated runs don't keep landing on the same few dishes.
+2. Optionally fill slots from favorites or type a dish name, and write **wishes for this menu** (“something with salmon, quick breakfasts”, up to 300 characters). AI is asked only for the empty slots. The wishes are saved with the menu, so history shows what was asked. Generation avoids dishes planned in the last 7 days (favorites may come back), and each slot gets a random theme (cuisine, main protein, cooking method) plus a season hint, so repeated runs don't keep landing on the same few dishes. A **How adventurous?** slider sets the style: Classic (familiar Polish home cooking) · Mostly classic · Balanced · Adventurous · Wild (fusion and twists). A new menu keeps the last level.
 3. Review suggested **names** (not full recipes). Rename, drop, or regenerate selected meals with a note such as “no broccoli, more protein.”
 4. Approve. Only then does the system build a categorized shopping list, scaled to portions, with room for extra items.
 5. Heart meals to reuse next time. **New menu** archives the current plan and opens a blank draft. History keeps past menus and lists.
@@ -107,7 +107,8 @@ One POST body, switched on `action`. Shared secret header `x-webhook-secret`. Do
   "instructions": "Quick breakfast, something with lentils",
   "variety": {
     "seed": 2718281828,
-    "themes_version": 1,
+    "level": 2,
+    "themes_version": 2,
     "season": "winter",
     "avoid_names": ["Jajecznica na maśle ze szczypiorkiem"],
     "inspiration": [
@@ -128,7 +129,7 @@ One POST body, switched on `action`. Shared secret header `x-webhook-secret`. Do
 
 `instructions` is the user's wishes (optional, max 300 characters, stored as `menus.instructions`). n8n passes it to Gemini as quoted data: diet tags and the JSON output format win, and the model still returns names only. The mock ignores it.
 
-`variety` (F-11, optional, the app always sends it): `avoid_names` = meal names from the user's menus of the last 7 days, without favorites (max 40); `inspiration` = 2 themes per empty slot, drawn from a fixed, versioned list (`src/lib/variety.ts`, `themes_version`) with a seeded PRNG; `season`; and `seed`, which also drives n8n's random pick among Gemini's 5 candidates per slot. Everything is stored in `generation_jobs.request`, so a run can be replayed. Measure variety with `pnpm variety:report rows.json` (see the script header). The mock skips `avoid_names` while it can and picks randomly with the seed, and ignores themes and season.
+`variety` (F-11, optional, the app always sends it): `avoid_names` = meal names from the user's menus of the last 7 days, without favorites (max 40); `inspiration` = 2 themes per empty slot, drawn from a fixed, versioned list (`src/lib/variety.ts`, `themes_version`) with a seeded PRNG; `season`; and `seed`, which also drives n8n's random pick among Gemini's 5 candidates per slot. `level` (F-16, 0 Classic … 4 Wild, stored as `menus.variety_level`) sets how often Polish / European / far-away cuisine themes are drawn, drops unusual ingredients at the classic levels, adds a "twist" theme at Wild, and adds a style line to the prompt. Everything is stored in `generation_jobs.request`, so a run can be replayed. Measure variety with `pnpm variety:report rows.json` (see the script header). The mock skips `avoid_names` while it can and picks randomly with the seed, and ignores themes and season.
 
 `regenerate_meals` sends selected ids, `keep_names`, and an optional note. `generate_shopping` sends current names and portions. n8n reuses stored recipe ingredients when a recipe with the same name has them, asks Gemini for one-portion ingredients only for the rest (and saves them as recipes), then writes the list in one transaction: old generated items replaced, quantities × portions, sorted by category, manual extras kept at the end.
 

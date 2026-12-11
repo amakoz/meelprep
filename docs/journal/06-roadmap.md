@@ -102,7 +102,7 @@ Each line is one branch and one PR into `develop` (D-01). Contract changes ride 
 | --- | --- | --- | --- |
 | 1 | ✅ **F-15** custom instructions for `generate_menu` ([log](log/2026-12-11-F-15-menu-instructions.md)). Regenerate inheriting them is F-17 (Q-11) | migration, contract, app, n8n, mock, Postman | Q-11 (scope only: per-menu v1 can start now) |
 | 2 | ✅ **F-11** variety: `avoid_names` + seeded `inspiration` + random candidate pick ([log](log/2026-12-11-F-11-meal-variety.md)) | contract, dal, n8n, mock, Postman | — (after F-15 merges: same contract) |
-| 3 | **F-16** variety level setting (Classic / Balanced / Adventurous) | migration, app, n8n | Q-12 |
+| 3 | ✅ **F-16** variety level slider (Classic … Wild, 5 stops) ([log](log/2026-12-11-F-16-variety-level.md)) | migration, app, n8n | — (owner asked for it; thrift part of Q-12 still open) |
 
 Success check for F-11. Exact-name uniqueness is the wrong metric, because the model varies the wording ("Jajecznica na maśle ze szczypiorkiem" / "… z szynką i szczypiorkiem") while serving the same dish. Baseline on the cloud test data (2026-12-11, 7 menus, 22 generated meals): **82 % unique exact names**, yet **5 of 7 breakfasts are jajecznica** and the same schabowy dinner came 3 times. Target: over 10 menus generated in a row with the same settings,
 - no dish family (core dish, e.g. "jajecznica", "kotlet schabowy", "sałatka grecka") above **30 %** of a slot, and

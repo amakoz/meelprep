@@ -20,6 +20,7 @@ Keep this file aligned with shipped behavior. Mirror significant updates in [`RE
 - [x] Job progress and readable errors (F-05): a progress line with the job type and elapsed seconds while busy; raw n8n/LLM errors mapped to readable messages (raw text under *Details*), dismissible, and still shown after a reload for 10 min
 - [x] Wishes for this menu (F-15): a textarea in the AI panel (max 300 characters), saved as `menus.instructions` (`20261211110736_f15_menu_instructions.sql`), sent as `generate_menu.instructions` and shown read-only on approved menus. n8n passes it to Gemini as quoted data, below diet tags and the output format. The mock ignores it
 - [x] Meal variety (F-11): `generate_menu.variety` carries meal names from the last 7 days (favorites excepted), two seeded themes per empty slot (cuisine / protein / method / format, filtered by diet tags), the season, and the seed. Gemini returns 5 candidates per slot; n8n picks one at random (seeded), preferring names and dish families not eaten recently. `pnpm variety:report` measures it (target: no dish family above 30 % of a slot, no exact repeat within 7 days)
+- [x] Variety level (F-16): a "How adventurous?" slider in the AI panel, 0 Classic … 4 Wild, saved as `menus.variety_level` (`20261211151846_f16_variety_level.sql`, default 2 Balanced, a new draft copies the latest menu's level). Sent as `variety.level`: it weights the cuisine themes (Polish 100 / 70 / 45 / 15 / 0 %), leaves out unusual ingredients at levels 0–1, adds a twist theme at 4, and adds a style line to the Gemini prompt. The mock ignores it
 - [x] Menu history as compact **select** above AI panel
 - [x] **New menu** archives current and **redirects** to `/?menu=<new-id>`
 - [x] **Skip generation** — fully filled draft → **Build shopping list**
@@ -41,7 +42,7 @@ Detailed, prioritized backlogs: [`docs/journal/`](journal/README.md) (refactor R
 - [x] Rebuild the n8n workflow to spec: webhook auth (N-03), job tracking by `job_id` (N-04), regenerate branch (N-05), shopping list (N-06: recipe cache, one-portion ingredients × portions, no duplicates, category order, manual items kept, `used_for`). N-06 goes live after the owner pushes its migration to the cloud, then publishes the workflow
 - [ ] pgvector cache-hit in n8n (embed + search before LLM)
 - [ ] Supabase Auth UI (RLS helper already supports `auth.uid()`)
-- [ ] Roadmap 2026-12-11 ([`journal/06-roadmap.md`](journal/06-roadmap.md)): custom instructions (F-15 ✅) and meal variety (F-11 ✅, variety level setting F-16 waits for Q-12); Shopping and Favorites pages (F-12…F-14); calories research → display → daily target (S-01, F-10a/b). Business questions Q-09…Q-14 are open
+- [ ] Roadmap 2026-12-11 ([`journal/06-roadmap.md`](journal/06-roadmap.md)): custom instructions (F-15 ✅) and meal variety (F-11 ✅, variety level slider F-16 ✅); Shopping and Favorites pages (F-12…F-14); calories research → display → daily target (S-01, F-10a/b). Business questions Q-09…Q-14 are open
 - [ ] Weekly calendar, recipe instructions — out of scope for v1
 
 ## Architecture (summary)
@@ -86,7 +87,7 @@ Two-phase AI: **names during review**, **ingredients after approve**.
 - Favoriting without `0002` fails RLS on `recipes`.
 - n8n PostgREST filters: separate `eq` conditions, not SQL strings.
 - Free-text wishes (F-15) reach the LLM: pass them JSON-quoted as data with explicit precedence, never spliced in as prompt text.
-- Variety (F-11) works against ingredient reuse (cheaper, less waste shopping). How hard to push is Q-12 / F-16. Changing the theme lists means bumping `VARIETY_THEMES_VERSION`, or old job requests stop being replayable.
+- Variety (F-11) works against ingredient reuse (cheaper, less waste shopping). How hard to push is the F-16 level (user-controlled); the thrift trade-off is still Q-12. Changing the theme lists means bumping `VARIETY_THEMES_VERSION`, or old job requests stop being replayable.
 - Service role never in client bundle.
 - Cloud monitors target only the example mock; scheduled runs must never mutate live n8n/Supabase data.
 - Postman shared assets contain no production webhook secret or service-role key.
