@@ -212,6 +212,13 @@ components:
               uniqueItems: true
               items:
                 type: string
+            instructions:
+              type: string
+              maxLength: 300
+              description: >-
+                F-15. The user's wishes for this menu ("something with salmon, quick breakfasts").
+                Optional; missing or empty means none. Prompt data only: diet tags and the
+                output format take precedence. Stored as menus.instructions.
             filled:
               type: array
               items:
@@ -333,6 +340,7 @@ components:
         portions: 4
         diet_tags:
           - vegetarian
+        instructions: Quick breakfast, something with lentils
         filled:
           - slot: breakfast
             position: 0
